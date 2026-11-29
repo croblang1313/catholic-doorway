@@ -1,4 +1,4 @@
-// Renders one Catholic Doorway TikTok/Reels video (1080x1920 MP4, 30 fps, 10-14 s, with original audio).
+// Renders one Catholic Doorway TikTok/Reels video (1080x1920 MP4, 30 fps, 15-30 s, with original audio).
 // Usage: node make_post_video.js spec.json out.mp4
 // spec: the same image spec as make_post_image.js (kicker, title, body, ref, theme) plus
 //   "format": "reveal" | "kinetic" | "list" | "split" | "scripture"   (default reveal; vary them!)
@@ -9,9 +9,11 @@
 //   "items":  ["One", "Two", "Three"]           list: 3 items of up to ~8 words (required for list)
 //   "list_title": "3 things to know"            list: heading (default: the hook)
 //   "quote":  "Short Scripture or prayer line"   scripture: RSV-CE wording (default: body)
+//   "closer": "Pray it with us tonight."         optional last line on its own screen before the end card (any format)
+// Length: 15-30 s. Words are paced for reading and the last screen holds to fill the time (see MIN/MAX below).
 // Formats:
 //   reveal    hook pops in word by word, the post card builds, end card. Slow zoom on the window. Pad + bells.
-//   kinetic   one bold line per beat on alternating navy/gold screens with sliding stripes. Pulse + plucks.
+//   kinetic   one bold line per beat (default lines: hook, title, the body in short phrases, ref; up to 7) on alternating navy/gold screens with sliding stripes. Pulse + plucks.
 //   list      numbered items slide in one at a time over a sideways pan. Rising chime per item.
 //   split     photo on top with a slow push-in, text band below (like a lower third). Warm pad.
 //   scripture candlelit dark scene, words of a verse appear one by one, rising light motes. Drone + choir hum.
@@ -83,31 +85,73 @@ const LAY = Object.assign({}, LAYOUTS[LOOK.layout] || LAYOUTS['full-center']);
 if (format !== 'reveal') { delete LAY.frame; delete LAY.pad; delete LAY.scale; }
 const TYPE_SCALE = { sans: 1, serif: 1.12, caps: 0.86 }[LOOK.type] || 1;
 const hs = (px) => Math.round(px * TYPE_SCALE * (LAY.scale || 1)); // hook font size for the day's lettering and layout
-const OPEN = 3.0; // reveal: when a framed photo opens to full screen
 
-// Each format returns {dur, end (end-card start), css, html, audio}.
+// Length: every video runs 15-30 seconds (Christopher, 2026-11-29). Each format paces its words for reading
+// (about 0.3 s a word on screen after it appears), then the last content screen holds a little longer, or a
+// little shorter, so the whole video lands between MIN and MAX. The end card always holds for ENDH seconds.
+const MIN = 16, MAX = 29.5, ENDH = 3.4;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+// Extra seconds to add to (or, if negative, take from) the last hold so that `natural` (content time before
+// the end card) fits the 15-30 s window. A hold never drops under 1.4 s.
+const fill = (natural, hold) => {
+  const lo = MIN - ENDH, hi = MAX - ENDH;
+  if (natural < lo) return lo - natural;
+  if (natural > hi) return Math.max(1.4 - hold, hi - natural);
+  return 0;
+};
+// "closer": optional short last line (under ~45 characters) shown on its own screen just before the end card,
+// e.g. "Pray it with us tonight." or "Which one surprised *you?*" Every format supports it.
+const closer = String(spec.closer || '').trim();
+const CL = closer ? 3.7 : 0; // closer screen length
+const closerHtml = (a, cls, inner) => closer
+  ? `<div ${scene(a, a + CL - 0.35, cls)}>${inner(words(closer, cls === 'scr hk' ? 'qw' : 'hw', a + 0.25, Math.min(0.2, 1.4 / Math.max(nWords(closer), 1))))}</div>` : '';
+const hookIn = (s, step) => 0.25 + nWords(s) * step; // when the last hook word has landed
+
+// Each format returns {dur, end (end-card start), open (reveal: when a framed photo opens), css, html, audio}.
 function reveal() {
-  const bodyN = nWords(spec.body), step = Math.min(0.07, 2.0 / Math.max(bodyN, 1));
+  const hstep = Math.min(0.24, 1.8 / Math.max(nWords(hook), 1));
+  const h1 = Math.max(4.4, hookIn(hook, hstep) + 2.6); // hook screen ends; a framed photo opens here
+  const c0 = h1 + 0.1, tAt = c0 + 0.8, bodyN = nWords(spec.body);
+  const bstep = clamp(3.6 / Math.max(bodyN, 1), 0.1, 0.17);
+  const bAt = tAt + nWords(title) * 0.16 + 0.7, refAt = bAt + bodyN * bstep + 0.3;
+  let hold = 2.8 + 0.12 * bodyN;
+  hold += fill(refAt + hold + CL, hold);
+  const cEnd = refAt + hold, end = cEnd + CL;
   return {
-    dur: 11, end: 8.6, bg: 'kb', css: '',
-    html: `<div ${scene(0, 3.0, 'hk')}><div class="hook" style="font-size:${hs(fit(hook, [86, 100, 118]))}px">${words(hook, 'hw', 0.25, Math.min(0.22, 1.6 / Math.max(nWords(hook), 1)))}</div></div>
-<div ${scene(3.1, 8.2, 'cd')}>
- <div class="mk" style="animation-delay:3.2s">${mark(accent, accent, 0.14)}</div>
- <div class="k" style="animation-delay:3.4s">${esc(spec.kicker)}</div>
- <div class="rule" style="animation-delay:3.6s"></div>
- <div class="t" style="font-size:${title.length > 40 ? 92 : title.length > 24 ? 108 : 128}px">${words(title, 'tw', 3.8, 0.14)}</div>
- ${spec.body ? `<div class="b">${words(spec.body, 'bw', 4.7, step)}</div>` : ''}
- ${spec.ref ? `<div class="r" style="animation-delay:${(4.9 + bodyN * step).toFixed(2)}s">${esc(spec.ref)}</div>` : ''}
-</div>`,
-    audio: { key: 73.42, chord: [1, 1.5, 2, 2.52, 3, 4.49], pad: 0.55, bells: [[0.25, 587.33], [3.8, 880]] },
+    dur: end + ENDH, end, open: h1, bg: 'kb', css: '',
+    html: `<div ${scene(0, h1, 'hk')}><div class="hook" style="font-size:${hs(fit(hook, [86, 100, 118]))}px">${words(hook, 'hw', 0.25, hstep)}</div></div>
+<div ${scene(c0, cEnd - 0.4, 'cd')}>
+ <div class="mk" style="animation-delay:${(c0 + 0.1).toFixed(2)}s">${mark(accent, accent, 0.14)}</div>
+ <div class="k" style="animation-delay:${(c0 + 0.3).toFixed(2)}s">${esc(spec.kicker)}</div>
+ <div class="rule" style="animation-delay:${(c0 + 0.5).toFixed(2)}s"></div>
+ <div class="t" style="font-size:${title.length > 40 ? 92 : title.length > 24 ? 108 : 128}px">${words(title, 'tw', tAt, 0.16)}</div>
+ ${spec.body ? `<div class="b">${words(spec.body, 'bw', bAt, bstep)}</div>` : ''}
+ ${spec.ref ? `<div class="r" style="animation-delay:${refAt.toFixed(2)}s">${esc(spec.ref)}</div>` : ''}
+</div>
+${closerHtml(cEnd, 'hk', (w) => `<div class="hook" style="font-size:${hs(fit(closer, [86, 100, 118]))}px">${w}</div>`)}`,
+    audio: { key: 73.42, chord: [1, 1.5, 2, 2.52, 3, 4.49], pad: 0.55,
+      bells: [[0.25, 587.33], [tAt, 880]].concat(closer ? [[cEnd + 0.25, 659.25]] : []) },
   };
 }
+// Kinetic default lines: hook, title, the body cut into short phrases, then the reference.
+const phrases = (s) => plain(s).split(/(?<=[.!?;:])\s+|,\s+(?=\S+\s+\S+\s+\S+)/).map((x) => x.trim()).filter(Boolean)
+  .flatMap((x) => { const w = x.split(/\s+/); if (w.length <= 8) return [x]; const h = Math.ceil(w.length / 2); return [w.slice(0, h).join(' '), w.slice(h).join(' ')]; });
 function kinetic() {
-  const lines = (Array.isArray(spec.lines) && spec.lines.length ? spec.lines : [hook, title, spec.ref].filter(Boolean)).slice(0, 5);
-  const beat = 1.7, t0 = 0.2, end = t0 + lines.length * beat + 0.2;
+  const given = Array.isArray(spec.lines) && spec.lines.length;
+  let lines = (given ? spec.lines : [hook, title, ...phrases(spec.body), spec.ref].filter(Boolean)).slice(0, 7);
+  if (closer) lines = lines.concat([closer]);
+  const t0 = 0.2;
+  const beats = lines.map((l) => clamp(1.9 + 0.24 * nWords(l), 2.1, 3.6));
+  const nat = t0 + beats.reduce((a, b) => a + b, 0) + 0.2;
+  const extra = fill(nat, beats[beats.length - 1]);
+  const each = extra > 0 ? extra / beats.length : 0; // stretch every beat evenly; trim only from the last
+  for (let i = 0; i < beats.length; i++) beats[i] += each;
+  if (extra < 0) beats[beats.length - 1] += extra;
+  const starts = beats.map((_, i) => t0 + beats.slice(0, i).reduce((a, b) => a + b, 0));
+  const end = t0 + beats.reduce((a, b) => a + b, 0) + 0.2;
   const html = lines.map((l, i) => {
-    const a = t0 + i * beat, alt = i % 2 === 1;
-    return `<div ${scene(a, a + beat - 0.15, 'kin hk' + (alt ? ' alt' : ''))}><div class="kline" style="animation-delay:${a.toFixed(2)}s;font-size:${fit(l, [96, 118, 150])}px">${words(l, 'kw', a + 0.05, 0.06)}</div></div>`;
+    const a = starts[i], alt = i % 2 === 1;
+    return `<div ${scene(a, a + beats[i] - 0.15, 'kin hk' + (alt ? ' alt' : ''))}><div class="kline" style="animation-delay:${a.toFixed(2)}s;font-size:${fit(l, [96, 118, 150])}px">${words(l, 'kw', a + 0.05, 0.06)}</div></div>`;
   }).join('\n');
   const css = `.kin{padding:300px 110px 560px}
 .kin::before{content:'';position:absolute;inset:-20%;background:repeating-linear-gradient(-35deg,rgba(255,255,255,.05) 0 40px,transparent 40px 120px);animation:slide 2s linear infinite}
@@ -119,18 +163,25 @@ function kinetic() {
 @keyframes slam{from{transform:scale(1.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes slide{from{transform:translateX(0)}to{transform:translateX(146px)}}`;
   return {
-    dur: end + 2.6, end, bg: 'none', css, html,
+    dur: end + ENDH, end, bg: 'none', css, html,
     audio: { key: 110, chord: [1, 1.5, 2, 2.38, 3], pad: 0.3, bpm: 105, pulseEnd: end,
-      plucks: lines.map((_, i) => [t0 + i * beat, 440 * [1, 1.189, 1.335, 1.498, 1.782][i % 5]]) },
+      plucks: starts.map((s, i) => [s, 440 * [1, 1.189, 1.335, 1.498, 1.782, 2, 2.245, 2.378][i % 8]]) },
   };
 }
 function list() {
-  const items = spec.items.slice(0, 4), head = spec.list_title || hook, t0 = 2.2, gap = 2.0;
-  const end = t0 + items.length * gap + 1.0;
-  const html = `<div ${scene(0, end - 0.4, 'lst')}>
+  const items = spec.items.slice(0, 4), head = spec.list_title || hook;
+  const t0 = Math.max(2.8, hookIn(head, 0.12) + 1.6);
+  const gaps = items.map((it) => clamp(2.4 + 0.18 * nWords(it), 2.6, 4.2));
+  const starts = gaps.map((_, i) => t0 + gaps.slice(0, i).reduce((a, b) => a + b, 0));
+  const last = t0 + gaps.reduce((a, b) => a + b, 0); // when the whole list is up
+  let hold = 2.6;
+  hold += fill(last + hold + CL, hold);
+  const lEnd = last + hold, end = lEnd + CL;
+  const html = `<div ${scene(0, lEnd - 0.4, 'lst')}>
  <div class="lh" style="font-size:${hs(fit(head, [76, 88, 104]))}px">${words(head, 'hw', 0.2, 0.12)}</div>
- <ol class="li">${items.map((it, i) => `<li style="animation-delay:${(t0 + i * gap).toFixed(2)}s"><span class="n" style="animation-delay:${(t0 + i * gap).toFixed(2)}s">${i + 1}</span><span>${words(it, 'em0', t0 + i * gap + 0.35, 0)}</span></li>`).join('')}</ol>
-</div>`;
+ <ol class="li">${items.map((it, i) => `<li style="animation-delay:${starts[i].toFixed(2)}s"><span class="n" style="animation-delay:${starts[i].toFixed(2)}s">${i + 1}</span><span>${words(it, 'em0', starts[i] + 0.35, 0)}</span></li>`).join('')}</ol>
+</div>
+${closerHtml(lEnd, 'hk', (w) => `<div class="hook" style="font-size:${hs(fit(closer, [86, 100, 118]))}px">${w}</div>`)}`;
   const css = `.lst{justify-content:center;align-items:stretch;text-align:left;padding:240px 110px 540px}
 .lh{font-family:'Source Sans 3';font-weight:800;line-height:1.08;color:${ink};margin-bottom:60px;text-align:center}.lh .em{color:${accent}}
 .li{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:34px}
@@ -140,29 +191,38 @@ function list() {
 .n{flex:none;width:86px;height:86px;border-radius:50%;background:${accent};color:${navy ? NAVY : CREAM};font-family:'Source Sans 3';font-weight:800;font-size:50px;display:flex;align-items:center;justify-content:center;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes slidein{from{opacity:0;transform:translateX(-120px)}to{opacity:1;transform:none}}`;
   return {
-    dur: end + 2.6, end, bg: 'kb', css, html,
-    audio: { key: 98, chord: [1, 1.5, 2, 2.52, 3.36], pad: 0.45, bells: [[0.2, 783.99]],
-      chimes: items.map((_, i) => [t0 + i * gap, 587.33 * [1, 1.122, 1.26, 1.335][i]]) },
+    dur: end + ENDH, end, bg: 'kb', css, html,
+    audio: { key: 98, chord: [1, 1.5, 2, 2.52, 3.36], pad: 0.45, bells: [[0.2, 783.99]].concat(closer ? [[lEnd + 0.25, 880]] : []),
+      chimes: items.map((_, i) => [starts[i], 587.33 * [1, 1.122, 1.26, 1.335][i]]) },
   };
 }
 function split() {
   // The photo sits on the same side as the day's logo corner, so the small logo is always over the picture:
   // top corners = photo on top, text band below; bottom corners = text band on top, photo below.
-  const end = 7.8, flip = /^bottom/.test(LOOK.corner);
+  const flip = /^bottom/.test(LOOK.corner);
+  const hstep = Math.min(0.2, 1.5 / Math.max(nWords(hook), 1));
+  const h1 = Math.max(4.4, hookIn(hook, hstep) + 2.6);
+  const tAt = h1 + 0.2, lineAt = tAt + nWords(title) * 0.16 + 0.4, bAt = lineAt + 0.4, bodyN = nWords(spec.body);
+  const bstep = clamp(3.6 / Math.max(bodyN, 1), 0.1, 0.17);
+  const done = bAt + bodyN * bstep;
+  let hold = 2.8 + 0.12 * bodyN;
+  hold += fill(done + hold + CL, hold);
+  const bEnd = done + hold, end = bEnd + CL;
   const html = `<div class="sp-photo"></div><div class="sp-shade"></div>
-<div ${scene(0, 3.0, 'sp-top')}><div class="sp-hook" style="font-size:${hs(fit(hook, [70, 80, 92]))}px">${words(hook, 'hw', 0.3, Math.min(0.2, 1.5 / Math.max(nWords(hook), 1)))}</div></div>
-<div class="sp-band" style="animation:bandup .7s cubic-bezier(.2,1,.3,1) 0.1s both">
+<div ${scene(0, h1, 'sp-top')}><div class="sp-hook" style="font-size:${hs(fit(hook, [70, 80, 92]))}px">${words(hook, 'hw', 0.3, hstep)}</div></div>
+<div class="sp-band" style="animation:bandup .7s cubic-bezier(.2,1,.3,1) 0.1s both${closer ? `, fout .4s ease-in ${(end - 0.4).toFixed(2)}s forwards` : ''}">
  <div class="sp-row"><div class="sp-k">${esc(spec.kicker)}</div></div>
- <div class="sp-t" style="font-size:${title.length > 30 ? 84 : 104}px">${words(title, 'tw', 3.2, 0.16)}</div>
- <div class="sp-line" style="animation-delay:4.2s"></div>
- ${spec.body ? `<div class="sp-b" style="animation-delay:4.6s">${esc(plain(spec.body))}</div>` : ''}
-</div>`;
-  const css = `.sp-photo{position:absolute;left:0;right:0;top:0;height:62%;background:${artUrl ? `url(${artUrl}) center 30%/cover` : NAVY};animation:pm 10s linear both}
+ <div class="sp-t" style="font-size:${title.length > 30 ? 84 : 104}px">${words(title, 'tw', tAt, 0.16)}</div>
+ <div class="sp-line" style="animation-delay:${lineAt.toFixed(2)}s"></div>
+ ${spec.body ? `<div class="sp-b">${words(plain(spec.body), 'bw', bAt, bstep)}</div>` : ''}
+</div>
+${closerHtml(bEnd, 'sp-top', (w) => `<div class="sp-hook" style="font-size:${hs(fit(closer, [70, 80, 92]))}px">${w}</div>`)}`;
+  const css = `.sp-photo{position:absolute;left:0;right:0;top:0;height:62%;background:${artUrl ? `url(${artUrl}) center 30%/cover` : NAVY};animation:pm var(--dur) linear both}
 .sp-shade{position:absolute;left:0;right:0;top:0;height:62%;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.05) 50%,rgba(13,20,40,.95) 100%)}
 .sp-top{justify-content:flex-start;padding:330px 110px 0}
 ${flip ? `.sp-photo,.sp-shade{top:auto;bottom:0}.sp-shade{background:linear-gradient(0deg,rgba(0,0,0,.15),rgba(0,0,0,.05) 50%,rgba(13,20,40,.95) 100%)}
 .sp-top{justify-content:flex-end;padding:0 110px 560px}
-.sp-band{top:0!important;bottom:44%!important;padding:230px 90px 30px!important;display:flex;flex-direction:column;justify-content:center;animation-name:banddown!important}
+.sp-band{top:0!important;bottom:44%!important;padding:230px 90px 30px!important;display:flex;flex-direction:column;justify-content:center;animation-name:banddown${closer ? ',fout' : ''}!important}
 @keyframes banddown{from{transform:translateY(-100%)}to{transform:none}}` : ''}
 ${LAY.h === 'left' ? '.sp-top{align-items:flex-start;text-align:left}' : ''}
 .sp-hook{font-family:'Source Sans 3';font-weight:800;line-height:1.1;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.6)}.sp-hook .em{color:${LGOLD}}
@@ -172,26 +232,30 @@ ${LAY.h === 'left' ? '.sp-top{align-items:flex-start;text-align:left}' : ''}
 .sp-t{font-family:'Source Sans 3';font-weight:800;line-height:1.02;color:#fff;margin-top:34px}
 .sp-t .tw:last-child{color:${LGOLD}}
 .sp-line{height:6px;width:260px;background:${LGOLD};margin:26px 0 0;transform-origin:left;animation:grow .6s ease-out both}
-.sp-b{font-family:'Source Sans 3';font-weight:600;font-size:40px;line-height:1.35;color:#d9d3c4;margin-top:28px;max-width:860px;animation:up .6s ease-out both}
+.sp-b{font-family:'Source Sans 3';font-weight:600;font-size:40px;line-height:1.35;color:#d9d3c4;margin-top:28px;max-width:860px}
 @keyframes bandup{from{transform:translateY(100%)}to{transform:none}}`;
   return {
-    dur: end + 2.6, end, bg: 'none', css, html,
-    audio: { key: 87.31, chord: [1, 1.5, 2, 2.52, 3, 3.78], pad: 0.6, bells: [[3.2, 698.46]] },
+    dur: end + ENDH, end, bg: 'none', css, html,
+    audio: { key: 87.31, chord: [1, 1.5, 2, 2.52, 3, 3.78], pad: 0.6, bells: [[tAt, 698.46]].concat(closer ? [[bEnd + 0.25, 880]] : []) },
   };
 }
 function scripture() {
-  const q = spec.quote || spec.body, qn = nWords(q), step = Math.min(0.32, 4.6 / Math.max(qn, 1));
-  const refAt = 0.8 + qn * step + 0.4, end = Math.max(8.2, refAt + 2.4);
+  const q = spec.quote || spec.body, qn = nWords(q), step = clamp(7.5 / Math.max(qn, 1), 0.26, 0.5);
+  const refAt = 0.8 + qn * step + 0.5;
+  let hold = 3.2 + 0.1 * qn;
+  hold += fill(refAt + hold + CL, hold);
+  const qEnd = refAt + hold, end = qEnd + CL;
   const motes = Array.from({ length: 26 }, (_, i) => {
     const x = (i * 37) % 100, d = 6 + (i % 5) * 1.4, del = -((i * 0.73) % d), sz = 4 + (i % 4) * 3;
     return `<i class="mote" style="left:${x}%;width:${sz}px;height:${sz}px;animation-duration:${d}s;animation-delay:${del.toFixed(2)}s"></i>`;
   }).join('');
   const html = `<div class="candle"></div>${motes}
-<div ${scene(0.2, end - 0.4, 'scr hk')}>
+<div ${scene(0.2, qEnd - 0.4, 'scr hk')}>
  <div class="qm">“</div>
  <div class="q" style="font-size:${plain(q).length > 120 ? 68 : plain(q).length > 70 ? 80 : 96}px">${words(q, 'qw', 0.8, step)}</div>
  ${spec.ref ? `<div class="qr" style="animation-delay:${refAt.toFixed(2)}s">${esc(spec.ref)}</div>` : ''}
-</div>`;
+</div>
+${closerHtml(qEnd, 'scr hk', (w) => `<div class="q" style="font-size:${fit(closer, [80, 92, 104])}px">${w}</div>`)}`;
   const css = `.candle{position:absolute;left:${LAY.h === 'left' ? 36 : 50}%;top:${{ top: 34, bottom: 58 }[LAY.v] || 44}%;width:1400px;height:1400px;margin:-700px 0 0 -700px;border-radius:50%;
  background:radial-gradient(circle,rgba(233,190,110,.30) 0%,rgba(233,190,110,.10) 30%,transparent 62%);animation:flick 1.3s steps(9) infinite}
 @keyframes flick{0%{opacity:.85;transform:scale(1)}20%{opacity:1;transform:scale(1.02)}40%{opacity:.8}60%{opacity:.95;transform:scale(.99)}80%{opacity:.88}100%{opacity:.85;transform:scale(1)}}
@@ -204,13 +268,16 @@ function scripture() {
 @keyframes glowin{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:none}}
 .qr{font-family:'Source Sans 3';font-weight:700;font-size:38px;letter-spacing:.14em;text-transform:uppercase;color:${LGOLD};margin-top:50px;animation:up .8s ease-out both}`;
   return {
-    dur: end + 2.6, end, bg: 'dark', css, html,
-    audio: { key: 65.41, chord: [1, 1.5, 2, 3], pad: 0.5, drone: true, choir: [[0.8, 261.63], [refAt, 329.63]] },
+    dur: end + ENDH, end, bg: 'dark', css, html,
+    audio: { key: 65.41, chord: [1, 1.5, 2, 3], pad: 0.5, drone: true,
+      choir: [[0.8, 261.63], [refAt, 329.63]].concat(closer ? [[qEnd + 0.25, 392]] : []) },
   };
 }
 
 const F = { reveal, kinetic, list, split, scripture }[format]();
-const DUR = Math.round(F.dur * 10) / 10, E = F.end;
+const DUR = Math.min(30, Math.round(F.dur * 10) / 10), E = F.end, OPEN = F.open || 3.0;
+// VIDEO_DRY_RUN=1 prints the format and length without rendering (quick check of a week's plan).
+if (process.env.VIDEO_DRY_RUN) { console.log(format, DUR + 's'); process.exit(0); }
 
 const FRAMES = { // photo shape at the start (clip-path on the full screen) and its gold edge
   arch: { clip: 'inset(240px 150px 880px 150px round 390px 390px 0px 0px)', edge: 'left:150px;top:240px;width:780px;height:800px;border:5px solid;border-radius:390px 390px 0 0' },
@@ -228,7 +295,7 @@ ${FR ? `<div class="edge" style="${FR.edge};border-color:${accent};animation:gon
 const ACC = navy ? LGOLD : GOLD, ACCINK = navy ? NAVY : CREAM;
 const pad = LAY.pad || { center: [260, 120, 520, 120], bottom: [260, 120, 560, 110], top: [330, 120, 520, 110] }[LAY.v];
 const lookCss = `
-:root{--hl:${ACC};--hlink:${ACCINK}}
+:root{--hl:${ACC};--hlink:${ACCINK};--dur:${DUR}s}
 .sp-top,.sp-band,.scr,.endc{--hl:${LGOLD};--hlink:${NAVY}}
 .kin.alt{--hl:#fff;--hlink:${NAVY}}
 ${FR ? `.pic{clip-path:${FR.clip}}@keyframes open{to{clip-path:inset(0px 0px 0px 0px round 0px 0px 0px 0px)}}` : ''}
@@ -255,7 +322,7 @@ ${LAY.h === 'left' ? `.scene.cd{align-items:flex-start;text-align:left}.cd .mk{m
   underline: 'from{background-size:0% .1em}to{background-size:100% .1em}',
   box: 'from{box-shadow:inset 0 0 0 0 var(--hl)}to{box-shadow:inset 0 0 0 .055em var(--hl)}',
   glow: '0%{text-shadow:none}60%{text-shadow:0 0 .4em var(--hl),0 0 .9em var(--hl)}100%{text-shadow:0 0 .25em var(--hl),0 0 .6em var(--hl)}',
-}[LOOK.highlight] || 'from{opacity:.999}to{opacity:1}'}}
+}[LOOK.highlight] || 'from{outline:0 solid transparent}to{outline:0 solid transparent}'}}
 @keyframes fin{${{
   'fade-up': 'from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}',
   slide: 'from{opacity:0;transform:translateX(55%)}to{opacity:1;transform:none}',
