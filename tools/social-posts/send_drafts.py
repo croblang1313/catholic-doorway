@@ -18,14 +18,15 @@ plan.json is a list of posts:
 "video" is optional: extra fields for the TikTok video (make_post_video.js), e.g.
     {"format": "reveal"|"kinetic"|"list"|"split"|"scripture", "hook": "Big first line, *gold* words",
      "path": "/saints", "art": "window"|"none", plus "lines" (kinetic), "items"/"list_title" (list),
-     "quote" (scripture). See make_post_video.js. Use a different format for each post in a week and
+     "quote" (scripture), "closer" (any format: a short last line before the end card).
+    See make_post_video.js. Use a different format for each post in a week and
     don't open a week with the format that closed the previous one.
 Each video also gets the day's look from video_looks.js (logo corner, where the words and picture go,
 photo motion, word entrance, highlight, scene change, lettering), picked from its post_on date. This
 script passes post_on and the previous video post's date (prev_on, looking back into last week's plan
 too) so the logo corner never matches the previous video. Don't set "look" in plan.json unless
 Christopher asks for a particular look; leave the variety to the dates.
-When "tiktok" is in platforms, TikTok gets its own 11-second video draft (motion + original sound)
+When "tiktok" is in platforms, TikTok gets its own 15-30 second video draft (motion + original sound)
 and the photo draft goes to the other platforms. Set "video": false to send TikTok the photo instead.
 
 "article" is optional: a path (relative to plan.json) to a "This Week in the Church" article JSON

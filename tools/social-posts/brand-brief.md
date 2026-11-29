@@ -86,3 +86,14 @@ every day. Every video must now look different from the day before and from last
    don't open a week with the format that closed the previous one. Mark one or two key words per hook with
    *asterisks* so the day's highlight style shows.
 4. To see what a week will look like: `node tools/video_looks.js <monday-date> 7`.
+
+## Video length (added 2026-11-29, Christopher's request)
+Videos must run 15-30 seconds. make_post_video.js paces the words for reading and stretches or trims the last
+screen so every video lands in that window (about 16-24 s for normal posts), with a 3.4 s end card.
+1. Give each video enough to say: a body of about 15-30 words (reveal, split), 3-4 list items, a Scripture
+   quote of about 12-35 words, or 5-7 kinetic `lines` (if `lines` is left out, kinetic uses the hook, title,
+   the body in short phrases and the ref).
+2. Add a `"closer"` to most videos: one short last line (under ~45 characters) on its own screen before the end
+   card, e.g. "Ask his prayers today." or "Which door will *you* open first?" It must follow the House Rules
+   (no fear, shame or urgency).
+3. Check lengths without rendering: `VIDEO_DRY_RUN=1 node tools/make_post_video.js spec.json x.mp4`.
