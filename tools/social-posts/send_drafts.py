@@ -63,7 +63,8 @@ def token():
 
 def call(path, data, ctype, tok, extra=None):
     req = urllib.request.Request(BASE + path, data=data, method="POST",
-                                 headers={"Authorization": "Bearer " + tok, "Content-Type": ctype, **(extra or {})})
+                                 headers={"Authorization": "Bearer " + tok, "Content-Type": ctype,
+                                          "User-Agent": "CatholicDoorway drafts", **(extra or {})})
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
