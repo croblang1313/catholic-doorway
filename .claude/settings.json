@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "undefdev-token-efficiency": {
+      "source": {
+        "source": "github",
+        "repo": "undefdev/token-efficiency"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "token-efficiency@undefdev-token-efficiency": true
+  }
+}
