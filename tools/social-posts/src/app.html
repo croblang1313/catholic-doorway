@@ -102,6 +102,23 @@ details.howto summary{cursor:pointer;font-weight:600}
 details.howto li{margin:6px 0}
 code{background:#eef0f3;border-radius:4px;padding:1px 5px;font-size:14px}
 .empty{color:var(--muted);padding:12px 0}
+.an-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}
+.an-tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.an-tile .k{font-size:14px;color:var(--muted);font-weight:600}
+.an-tile .v{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.an-tile .d{font-size:13px;color:var(--muted)}
+.an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 16px}
+.an-list{width:100%;border-collapse:collapse;font-size:15px}
+.an-list td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.an-list td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:1%}
+.an-list .nm{word-break:break-all}
+.an-bar{height:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.75;margin-top:4px}
+.an-chart{position:relative}.an-chart svg{display:block;width:100%;height:180px}
+.an-chart rect.b{fill:var(--accent)}.an-chart rect.hit{fill:transparent;cursor:default}.an-chart rect.hit:hover+rect.b,.an-chart g:hover rect.b{opacity:.75}
+.an-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
+.an-chart line{stroke:var(--line);stroke-width:1}.an-chart text{fill:var(--muted);font-size:11px}
+.an-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+.up{color:var(--ok)}.down{color:var(--bad)}
 @media (max-width:600px){h1{font-size:21px}.card{padding:14px}table.list .hide-s{display:none}.btn{width:100%}.row .btn{flex:1 1 auto}}
 
 /* Dark mode: follows the device unless the moon/sun button picked one (saved per browser). */
@@ -228,7 +245,7 @@ document.getElementById('themebtn').onclick = function () {
 	function render() {
 		var h = location.hash.replace(/^#/, '') || 'new';
 		var todo = S.posts.filter(function (p) { return p.status !== 'sent'; }).length;
-		var tabs = [['new', 'New post'], ['todo', 'To do' + (todo ? ' (' + todo + ')' : '')], ['articles', 'Articles'], ['history', 'History'], ['settings', 'Settings']];
+		var tabs = [['new', 'New post'], ['todo', 'To do' + (todo ? ' (' + todo + ')' : '')], ['articles', 'Articles'], ['analytics', 'Analytics'], ['history', 'History'], ['settings', 'Settings']];
 		var top = '<h1>Social Posts</h1>' + takeFlash();
 		if (S.settings.test_mode) {
 			top += '<div class="banner test"><strong>Test mode is on.</strong> Nothing will be posted. Approving shows exactly what would have been sent. Turn it off under <a href="#settings">Settings</a> when you are ready.</div>';
@@ -239,6 +256,7 @@ document.getElementById('themebtn').onclick = function () {
 		if (h === 'todo') { return viewList(top, 'todo'); }
 		if (h === 'history') { return viewList(top, 'history'); }
 		if (h === 'articles') { return viewArticles(top); }
+		if (h === 'analytics') { return viewAnalytics(top); }
 		if (h === 'settings') { return viewSettings(top); }
 		return viewCompose(top, '');
 	}
@@ -306,6 +324,96 @@ document.getElementById('themebtn').onclick = function () {
 				};
 			});
 		}).catch(function (e) { app.innerHTML = top + '<div class="msg err">' + esc(e.message) + '</div>'; });
+	}
+
+	/* ---------------- Analytics (catholicdoorway.com) ---------------- */
+	function anDays() { var v = 7; try { v = +localStorage.getItem('sp_an_days') || 7; } catch (e) { /* ignore */ } return [1, 7, 30].indexOf(v) > -1 ? v : 7; }
+	function fmt(n) { return Math.round(n || 0).toLocaleString(); }
+	function change(now, before) {
+		if (!before) { return now ? '<span class="d">new this period</span>' : '<span class="d">no change</span>'; }
+		var p = Math.round((now - before) / before * 100);
+		return '<span class="d ' + (p > 0 ? 'up' : p < 0 ? 'down' : '') + '">' + (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p) + '% vs the ' + (anDays() === 1 ? 'day' : anDays() + ' days') + ' before</span>';
+	}
+	function anRange(a, b) {
+		var o = { month: 'short', day: 'numeric' };
+		return new Date(a).toLocaleDateString(undefined, o) + ' to ' + new Date(b - 1).toLocaleDateString(undefined, o);
+	}
+	function anList(title, rows, key, nameFn, hint) {
+		if (!rows) { return ''; }
+		var max = rows.reduce(function (m, r) { return Math.max(m, r[key]); }, 0) || 1;
+		return '<div><h2 style="margin-top:16px">' + esc(title) + '</h2>' + (hint ? '<p class="hint" style="margin:-8px 0 8px">' + esc(hint) + '</p>' : '') +
+			(rows.length ? '<table class="an-list"><tbody>' + rows.map(function (r) {
+				return '<tr><td><div class="nm">' + nameFn(r) + '</div><div class="an-bar" style="width:' + Math.max(2, Math.round(r[key] / max * 100)) + '%"></div></td><td class="n">' + fmt(r[key]) + '</td></tr>';
+			}).join('') + '</tbody></table>' : '<p class="empty">Nothing yet.</p>') + '</div>';
+	}
+	function anChart(daily) {
+		if (!daily || daily.length < 2) { return ''; }
+		var W = 700, H = 180, pad = 2, max = daily.reduce(function (m, r) { return Math.max(m, r.views); }, 0) || 1;
+		var bw = (W - 8) / daily.length, g = Math.min(2, bw * 0.2);
+		var bars = daily.map(function (r, i) {
+			var h = Math.max(r.views ? 2 : 0, Math.round(r.views / max * (H - pad - 8))), x = 4 + i * bw, y = H - pad - h;
+			var d = new Date(r.name + 'T12:00:00'), lbl = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+			return '<g data-t="' + esc(lbl + ': ' + fmt(r.views) + ' page views' + (r.visits ? ', ' + fmt(r.visits) + ' visits' : '')) + '"><rect class="hit" x="' + x + '" y="0" width="' + bw + '" height="' + (H - pad) + '"></rect><rect class="b" x="' + (x + g / 2) + '" y="' + y + '" width="' + Math.max(1, bw - g) + '" height="' + h + '" rx="' + Math.min(4, (bw - g) / 2) + '"></rect>'  + '</g>';
+		}).join('');
+		return '<div class="card"><h2>Page views by day</h2><div class="an-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Page views by day, highest ' + fmt(max) + '"><line x1="0" x2="' + W + '" y1="' + (H - pad) + '" y2="' + (H - pad) + '"></line>' + bars + '</svg><div class="an-tip"></div><div class="an-axis"><span>' + esc(postOnShort(daily[0].name)) + '</span>' + (daily.length > 4 ? '<span>' + esc(postOnShort(daily[Math.floor((daily.length - 1) / 2)].name)) + '</span>' : '') + '<span>' + esc(postOnShort(daily[daily.length - 1].name)) + '</span></div></div>' +
+			'<details class="howto"><summary>Show as a table</summary><table class="an-list"><tbody>' + daily.map(function (r) { return '<tr><td>' + esc(postOn(r.name)) + '</td><td class="n">' + fmt(r.views) + ' views</td><td class="n">' + fmt(r.visits) + ' visits</td></tr>'; }).join('') + '</tbody></table></details></div>';
+	}
+	function postOnShort(d) { var t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+	function country(c) { if (!/^[A-Z]{2}$/.test(c || '')) { return c || 'Unknown'; } try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(c) || c; } catch (e) { return c; } }
+	function pathLink(p) { return '<a href="https://catholicdoorway.com' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + esc(p || '/') + '</a>'; }
+	function viewAnalytics(top, fresh) {
+		var days = anDays();
+		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px"><div class="seg" role="group" aria-label="Time range">' + [[1, 'Today'], [7, '7 days'], [30, '30 days']].map(function (o) { return '<button type="button" data-d="' + o[0] + '" class="' + (o[0] === days ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="btn ghost" id="anr">Refresh</button></div>';
+		app.innerHTML = top + head + '<div class="card"><p class="hint">Loading website numbers…</p></div>';
+		function wire() {
+			Array.prototype.forEach.call(app.querySelectorAll('.seg button[data-d]'), function (b) { b.onclick = function () { try { localStorage.setItem('sp_an_days', b.dataset.d); } catch (e) { /* ignore */ } viewAnalytics(top); }; });
+			var r = document.getElementById('anr'); if (r) { r.onclick = function () { viewAnalytics(top, true); }; }
+		}
+		wire();
+		api('GET', '/api/analytics?days=' + days + (fresh ? '&fresh=1' : '')).then(function (d) {
+			if (location.hash !== '#analytics' || anDays() !== days) { return; }
+			var v = d.visitors || {}, s = d.search || {}, html = top + head;
+			if (v.setup) {
+				html += '<div class="card"><h2>Connect Cloudflare Web Analytics</h2><p>Add a secret named <code>CF_API_TOKEN</code> to this Worker: a Cloudflare API token with <strong>Account Analytics: Read</strong> and <strong>Account Settings: Read</strong>. Then come back to this tab.</p></div>';
+			} else if (v.error) {
+				html += '<div class="msg err"><strong>Visitors:</strong> ' + esc(v.error) + '</div>';
+			} else {
+				var t = v.total, p = v.previous;
+				html += '<p class="hint" style="margin:-6px 0 12px">' + esc(anRange(v.from, v.to)) + ' · from Cloudflare Web Analytics' + (d.cached ? ' · updated ' + esc(when(d.made)) : '') + '</p><div class="an-tiles">' +
+					(v.has_visits ? '<div class="an-tile"><div class="k">Visits</div><div class="v">' + fmt(t.visits) + '</div>' + change(t.visits, p.visits) + '</div>' : '') +
+					'<div class="an-tile"><div class="k">Page views</div><div class="v">' + fmt(t.views) + '</div>' + change(t.views, p.views) + '</div>' +
+					(v.has_visits && t.visits ? '<div class="an-tile"><div class="k">Pages per visit</div><div class="v">' + (t.views / t.visits).toFixed(1) + '</div><span class="d">how far people read</span></div>' : '') + '</div>';
+				html += anChart(v.daily);
+				html += '<div class="card"><div class="an-grid">' +
+					anList('Top pages', v.page, 'views', function (r) { return pathLink(r.name); }, 'Page views') +
+					anList('Where visitors came from', v.referrer, 'views', function (r) { return esc(r.name || 'Typed in, bookmark or app'); }, 'Page views by the site that sent them') +
+					anList('Countries', v.country, 'views', function (r) { return esc(country(r.name)); }) +
+					anList('Devices', v.device, 'views', function (r) { return esc(r.name ? r.name.charAt(0).toUpperCase() + r.name.slice(1) : 'Unknown'); }) +
+					anList('Browsers', v.browser, 'views', function (r) { return esc(r.name || 'Unknown'); }) +
+					'</div><p class="hint" style="margin-top:14px">Counts people whose browser ran the Cloudflare beacon, so ad blockers and bots are left out. Numbers refresh every 10 minutes.</p></div>';
+			}
+			if (s.setup) {
+				html += '<div class="card"><h2>Google searches (optional)</h2><p class="hint">Add a secret named <code>GSC_SERVICE_ACCOUNT</code> (a Google service account key with access to the Search Console property) to see what people searched on Google to find the site.</p></div>';
+			} else if (s.error) {
+				html += '<div class="msg err"><strong>Google searches:</strong> ' + esc(s.error) + '</div>';
+			} else {
+				var g = s.total;
+				html += '<div class="card"><h2>Google searches</h2><p class="hint" style="margin-top:-6px">' + esc(postOn(s.from)) + ' to ' + esc(postOn(s.to)) + ' · Google runs about 2 days behind</p><div class="an-tiles" style="margin-top:12px">' +
+					'<div class="an-tile"><div class="k">Clicks from Google</div><div class="v">' + fmt(g.clicks) + '</div></div>' +
+					'<div class="an-tile"><div class="k">Times shown in results</div><div class="v">' + fmt(g.impressions) + '</div></div>' +
+					'<div class="an-tile"><div class="k">Average position</div><div class="v">' + (g.position ? g.position.toFixed(1) : '–') + '</div><span class="d">1 is the top result</span></div></div>' +
+					'<div class="an-grid">' + anList('What people searched', s.queries, 'impressions', function (r) { return esc(r.name) + ' <span class="hint">' + fmt(r.clicks) + ' clicks</span>'; }, 'Times shown in results') +
+					anList('Pages found on Google', s.pages, 'impressions', function (r) { return pathLink(r.name.replace(/^https?:\/\/[^/]+/, '')) + ' <span class="hint">' + fmt(r.clicks) + ' clicks</span>'; }, 'Times shown in results') + '</div></div>';
+			}
+			app.innerHTML = html;
+			wire();
+			var tip = app.querySelector('.an-tip');
+			Array.prototype.forEach.call(app.querySelectorAll('.an-chart g[data-t]'), function (gEl) {
+				gEl.onmouseenter = function () { tip.textContent = gEl.getAttribute('data-t'); tip.style.display = 'block'; };
+				gEl.onmousemove = function (e) { var b = gEl.ownerSVGElement.parentNode.getBoundingClientRect(); tip.style.left = Math.min(Math.max(e.clientX - b.left, 90), b.width - 90) + 'px'; tip.style.top = (e.clientY - b.top) + 'px'; };
+				gEl.onmouseleave = function () { tip.style.display = 'none'; };
+			});
+		}).catch(function (e) { app.innerHTML = top + head + '<div class="msg err">' + esc(e.message) + '</div>'; wire(); });
 	}
 
 	/* ---------------- Compose ---------------- */

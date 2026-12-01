@@ -12,7 +12,7 @@
  *   DRAFTS_TOKEN    secret: lets Claude or a script leave drafts (optional)
  *   SITE_NAME       text: shown on the page (optional)
  *
- * Version 1.5.0-cd (Catholic Doorway; Articles tab for This Week in the Church: Facebook, Instagram, X, TikTok only; optional post_on date on drafts). License: GPL-2.0-or-later.
+ * Version 1.5.0-cd (Catholic Doorway; Articles tab for This Week in the Church; Analytics tab for the website: Facebook, Instagram, X, TikTok only; optional post_on date on drafts). License: GPL-2.0-or-later.
  */
 
 const VERSION = '1.0.0';
@@ -154,6 +154,9 @@ async function route(request, env, ctx) {
 		const b = await readJson(request);
 		return json(await siteArticles(env, 'POST', '/api/articles/action', { slug: String(b.slug || ''), action: String(b.action || '') }));
 	}
+	if (path === '/api/analytics' && method === 'GET') {
+		return json(await analytics(env, url));
+	}
 	if (path === '/api/settings' && method === 'POST') {
 		return json(await saveSettings(env, await readJson(request)));
 	}
@@ -191,6 +194,221 @@ async function siteArticles(env, method, path, body) {
 	try { d = await r.json(); } catch (e) { /* not JSON */ }
 	if (!r.ok) { throw fail(d.error === 'unauthorized' ? 'The website did not accept this page\'s drafts token.' : (d.error || 'The website answered ' + r.status + '.'), r.status === 401 ? 502 : r.status); }
 	return d;
+}
+
+/* ------------------------------------------------------------------ */
+/* Analytics tab: how catholicdoorway.com is doing                     */
+/* ------------------------------------------------------------------ */
+
+// Visitors come from Cloudflare Web Analytics (the beacon on every page), read with the GraphQL
+// Analytics API. Searches come from Google Search Console, if a service account is set up.
+// Tokens stay in Worker secrets; the page only ever gets the numbers.
+//   CF_API_TOKEN        secret: Cloudflare API token with Account Analytics Read (+ Account Settings Read
+//                       so the site can be found by itself)
+//   CF_ACCOUNT_ID       text: Cloudflare account ID (optional; found from the token when it can see one account)
+//   CF_SITE_TAG         text: Web Analytics site tag (optional; found from the beacon token otherwise)
+//   GSC_SERVICE_ACCOUNT secret: Google service account JSON key (optional)
+//   GSC_SITE            text: Search Console property (optional, default sc-domain:catholicdoorway.com)
+const CF_API = 'https://api.cloudflare.com/client/v4';
+const BEACON_TOKEN = 'e8528e6a106c4138a78b047670f742e1'; // From the website's footer (src/build.py).
+const RUM = 'rumPageloadEventsAdaptiveGroups';
+// The first name the schema actually has is used; a breakdown whose field is missing is left out.
+const RUM_DIMS = {
+	date: ['date'],
+	page: ['requestPath'],
+	referrer: ['refererHost', 'refererHostname', 'referer'],
+	country: ['countryName', 'clientCountryName'],
+	device: ['deviceType'],
+	browser: ['userAgentBrowser', 'browserName'],
+};
+
+async function analytics(env, url) {
+	const days = [1, 7, 30].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
+	const cacheKey = 'analytics:' + days;
+	if (url.searchParams.get('fresh') !== '1') {
+		const hit = await env.SOCIAL.get(cacheKey, 'json');
+		if (hit) return Object.assign(hit, { cached: true });
+	}
+	const [visitors, search] = await Promise.all([
+		cfVisitors(env, days).catch((e) => ({ error: e.message || String(e) })),
+		gscSearch(env, days).catch((e) => ({ error: e.message || String(e) })),
+	]);
+	const out = { days, made: Date.now(), visitors, search };
+	if (!visitors.error || !search.error) await env.SOCIAL.put(cacheKey, JSON.stringify(out), { expirationTtl: 600 });
+	return out;
+}
+
+async function cfApi(env, path) {
+	const r = await fetch(CF_API + path, { headers: { Authorization: 'Bearer ' + env.CF_API_TOKEN } });
+	let d = {};
+	try { d = await r.json(); } catch (e) { /* not JSON */ }
+	if (!r.ok || d.success === false) {
+		const m = (d.errors || []).map((x) => x.message).join(' ') || 'Cloudflare answered ' + r.status + '.';
+		throw new Error(m);
+	}
+	return d.result;
+}
+
+async function cfGql(env, query) {
+	let r;
+	try {
+		r = await fetch(CF_API + '/graphql', { method: 'POST', headers: { Authorization: 'Bearer ' + env.CF_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ query }) });
+	} catch (e) {
+		throw new Error('Could not reach Cloudflare: ' + e.message);
+	}
+	let d = {};
+	try { d = await r.json(); } catch (e) { /* not JSON */ }
+	if (d.errors && d.errors.length) throw new Error('Cloudflare analytics: ' + d.errors.map((x) => x.message).join(' '));
+	if (!r.ok || !d.data) throw new Error('Cloudflare analytics answered ' + r.status + '.');
+	return d.data;
+}
+
+async function cfAccountId(env) {
+	if (env.CF_ACCOUNT_ID) return String(env.CF_ACCOUNT_ID).trim();
+	const saved = await env.SOCIAL.get('cf_account');
+	if (saved) return saved;
+	let list = [];
+	try { list = await cfApi(env, '/accounts?per_page=5'); } catch (e) { list = []; }
+	if (!list || list.length !== 1) throw new Error('Add a text variable CF_ACCOUNT_ID with your Cloudflare account ID (Workers & Pages overview, right side).');
+	await env.SOCIAL.put('cf_account', list[0].id);
+	return list[0].id;
+}
+
+async function cfSiteTag(env, account) {
+	if (env.CF_SITE_TAG) return String(env.CF_SITE_TAG).trim();
+	const saved = await env.SOCIAL.get('cf_site_tag');
+	if (saved) return saved;
+	let sites;
+	try {
+		sites = await cfApi(env, '/accounts/' + account + '/rum/site_info/list?per_page=50');
+	} catch (e) {
+		throw new Error('Could not find the Web Analytics site (' + e.message + '). Give the API token "Account Settings: Read" too, or add a text variable CF_SITE_TAG.');
+	}
+	sites = sites || [];
+	const pick = sites.find((s) => s.site_token === BEACON_TOKEN) || sites.find((s) => JSON.stringify(s).includes('catholicdoorway.com')) || (sites.length === 1 ? sites[0] : null);
+	if (!pick || !pick.site_tag) throw new Error('No Web Analytics site for catholicdoorway.com was found in this Cloudflare account.');
+	await env.SOCIAL.put('cf_site_tag', pick.site_tag);
+	return pick.site_tag;
+}
+
+// Reads the field names of the Web Analytics dataset from the API itself, so a renamed field
+// drops one breakdown instead of breaking the tab. Kept for a week.
+async function rumSchema(env) {
+	const saved = await env.SOCIAL.get('cf_rum_schema', 'json');
+	if (saved) return saved;
+	const T = 'fragment T on __Type{name kind ofType{name kind ofType{name kind ofType{name kind}}}}';
+	const typeOf = (t) => { while (t && !t.name) t = t.ofType; return t ? t.name : ''; };
+	const fields = async (name) => {
+		const d = await cfGql(env, 'query{__type(name:' + JSON.stringify(name) + '){fields{name type{...T} args{name type{...T}}} inputFields{name type{...T}}}}' + T);
+		return d.__type || { fields: [], inputFields: [] };
+	};
+	const field = (t, n) => (t.fields || []).find((f) => f.name === n);
+	const root = (await cfGql(env, 'query{__schema{queryType{name}}}')).__schema.queryType.name;
+	const viewer = field(await fields(root), 'viewer');
+	const accounts = viewer && field(await fields(typeOf(viewer.type)), 'accounts');
+	const rum = accounts && field(await fields(typeOf(accounts.type)), RUM);
+	if (!rum) throw new Error('This Cloudflare account has no Web Analytics data set (' + RUM + ').');
+	const group = await fields(typeOf(rum.type));
+	const filterArg = (rum.args || []).find((a) => a.name === 'filter');
+	const [dims, sums, filter] = await Promise.all([
+		field(group, 'dimensions') ? fields(typeOf(field(group, 'dimensions').type)) : { fields: [] },
+		field(group, 'sum') ? fields(typeOf(field(group, 'sum').type)) : { fields: [] },
+		filterArg ? fields(typeOf(filterArg.type)) : { inputFields: [] },
+	]);
+	const have = (dims.fields || []).map((f) => f.name);
+	const fnames = (filter.inputFields || []).map((f) => f.name);
+	const out = { dims: {}, visits: (sums.fields || []).some((f) => f.name === 'visits'), time: fnames.includes('datetime_geq') ? 'datetime' : 'date', lt: fnames.includes('datetime_lt') || fnames.includes('date_lt') ? 'lt' : 'leq', siteTag: fnames.includes('siteTag') };
+	for (const [k, names] of Object.entries(RUM_DIMS)) out.dims[k] = names.find((n) => have.includes(n)) || '';
+	await env.SOCIAL.put('cf_rum_schema', JSON.stringify(out), { expirationTtl: 7 * 86400 });
+	return out;
+}
+
+function isoDay(t) {
+	return new Date(t).toISOString().slice(0, 10);
+}
+
+async function cfVisitors(env, days) {
+	if (!env.CF_API_TOKEN) return { setup: true };
+	const account = await cfAccountId(env);
+	const site = await cfSiteTag(env, account);
+	if (!/^[A-Za-z0-9_-]{8,64}$/.test(site) || !/^[a-f0-9]{32}$/i.test(account)) throw new Error('The Cloudflare account ID or site tag does not look right.');
+	const sc = await rumSchema(env);
+	if (!sc.siteTag) throw new Error('The Web Analytics data set cannot be filtered by site.');
+	const now = Date.now();
+	const span = days * 86400000;
+	const win = (a, b) => sc.time === 'datetime'
+		? '{datetime_geq:"' + new Date(a).toISOString().slice(0, 19) + 'Z",datetime_' + (sc.lt || 'lt') + ':"' + new Date(b).toISOString().slice(0, 19) + 'Z",siteTag:"' + site + '"}'
+		: '{date_geq:"' + isoDay(a) + '",date_' + (sc.lt || 'lt') + ':"' + isoDay(sc.lt === 'leq' ? b - 86400000 : b) + '",siteTag:"' + site + '"}';
+	// "Today" and "7 days" end now; whole UTC days are used when the data set only has dates.
+	const end = sc.time === 'datetime' ? now : Date.parse(isoDay(now)) + 86400000;
+	const F = win(end - span, end);
+	const P = win(end - 2 * span, end - span);
+	const m = 'count' + (sc.visits ? ' sum{visits}' : '');
+	const d = sc.dims;
+	let q = 'tot:' + RUM + '(limit:1,filter:' + F + '){' + m + '} prev:' + RUM + '(limit:1,filter:' + P + '){' + m + '}';
+	if (d.date && days > 1) q += ' days:' + RUM + '(limit:100,filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
+	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) {
+		if (d[k]) q += ' ' + k + ':' + RUM + '(limit:' + (k === 'page' ? 15 : 10) + ',filter:' + F + ',orderBy:[count_DESC]){' + m + ' dimensions{' + d[k] + '}}';
+	}
+	const data = await cfGql(env, '{viewer{accounts(filter:{accountTag:"' + account + '"}){' + q + '}}}');
+	const a = (data.viewer.accounts || [])[0] || {};
+	const num = (r) => ({ views: (r && r.count) || 0, visits: (r && r.sum && r.sum.visits) || 0 });
+	const rows = (list, dim) => (list || []).map((r) => Object.assign({ name: String((r.dimensions || {})[dim] || '') }, num(r)));
+	const out = {
+		from: end - span,
+		to: end,
+		total: num((a.tot || [])[0]),
+		previous: num((a.prev || [])[0]),
+		has_visits: sc.visits,
+		daily: rows(a.days, d.date),
+	};
+	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) out[k] = d[k] ? rows(a[k], d[k]) : null;
+	return out;
+}
+
+/* Google Search Console (optional) */
+
+function pemToDer(pem) {
+	const b = atob(String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, ''));
+	return Uint8Array.from(b, (c) => c.charCodeAt(0)).buffer;
+}
+
+async function googleToken(sa) {
+	const now = Math.floor(Date.now() / 1000);
+	const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
+	const unsigned = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/webmasters.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+	const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+	const jwt = unsigned + '.' + b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned)));
+	const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
+	const d = await r.json().catch(() => ({}));
+	if (!r.ok || !d.access_token) throw new Error('Google did not accept the service account (' + (d.error_description || d.error || r.status) + ').');
+	return d.access_token;
+}
+
+async function gscSearch(env, days) {
+	if (!env.GSC_SERVICE_ACCOUNT) return { setup: true };
+	let sa;
+	try { sa = JSON.parse(env.GSC_SERVICE_ACCOUNT); } catch (e) { throw new Error('GSC_SERVICE_ACCOUNT is not the JSON key file. Paste the whole file as the secret.'); }
+	if (!sa.client_email || !sa.private_key) throw new Error('GSC_SERVICE_ACCOUNT is missing client_email or private_key.');
+	const token = await googleToken(sa);
+	const site = env.GSC_SITE || 'sc-domain:catholicdoorway.com';
+	// Google's numbers run about 2 days behind, so the window ends 2 days ago (at least 7 days long).
+	const len = Math.max(days, 7);
+	const end = Date.now() - 2 * 86400000;
+	const startDate = isoDay(end - (len - 1) * 86400000);
+	const endDate = isoDay(end);
+	const ask = async (dimensions, rowLimit) => {
+		const r = await fetch('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(site) + '/searchAnalytics/query', {
+			method: 'POST',
+			headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+			body: JSON.stringify({ startDate, endDate, dimensions, rowLimit }),
+		});
+		const d = await r.json().catch(() => ({}));
+		if (!r.ok) throw new Error('Search Console: ' + ((d.error && d.error.message) || r.status) + (r.status === 403 ? ' Add ' + sa.client_email + ' as a user on the Search Console property.' : ''));
+		return (d.rows || []).map((x) => ({ name: (x.keys || [])[0] || '', clicks: x.clicks || 0, impressions: x.impressions || 0, ctr: x.ctr || 0, position: x.position || 0 }));
+	};
+	const [tot, queries, pages] = await Promise.all([ask([], 1), ask(['query'], 15), ask(['page'], 10)]);
+	return { from: startDate, to: endDate, total: tot[0] || { clicks: 0, impressions: 0, ctr: 0, position: 0 }, queries, pages };
 }
 
 /* ------------------------------------------------------------------ */
