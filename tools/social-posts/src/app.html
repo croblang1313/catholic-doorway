@@ -360,6 +360,7 @@ document.getElementById('themebtn').onclick = function () {
 	}
 	function postOnShort(d) { var t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 	function country(c) { if (!/^[A-Z]{2}$/.test(c || '')) { return c || 'Unknown'; } try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(c) || c; } catch (e) { return c; } }
+	function clicksTag(n) { return n ? ' <span class="hint">' + fmt(n) + (n === 1 ? ' click' : ' clicks') + '</span>' : ''; }
 	function pathLink(p) { return '<a href="https://catholicdoorway.com' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + esc(p || '/') + '</a>'; }
 	function viewAnalytics(top, fresh) {
 		var days = anDays();
@@ -402,8 +403,8 @@ document.getElementById('themebtn').onclick = function () {
 					'<div class="an-tile"><div class="k">Clicks from Google</div><div class="v">' + fmt(g.clicks) + '</div></div>' +
 					'<div class="an-tile"><div class="k">Times shown in results</div><div class="v">' + fmt(g.impressions) + '</div></div>' +
 					'<div class="an-tile"><div class="k">Average position</div><div class="v">' + (g.position ? g.position.toFixed(1) : '–') + '</div><span class="d">1 is the top result</span></div></div>' +
-					'<div class="an-grid">' + anList('What people searched', s.queries, 'impressions', function (r) { return esc(r.name) + ' <span class="hint">' + fmt(r.clicks) + ' clicks</span>'; }, 'Times shown in results') +
-					anList('Pages found on Google', s.pages, 'impressions', function (r) { return pathLink(r.name.replace(/^https?:\/\/[^/]+/, '')) + ' <span class="hint">' + fmt(r.clicks) + ' clicks</span>'; }, 'Times shown in results') + '</div></div>';
+					'<div class="an-grid">' + anList('What people searched', s.queries, 'impressions', function (r) { return esc(r.name) + clicksTag(r.clicks); }, 'Times shown in results') +
+					anList('Pages found on Google', s.pages, 'impressions', function (r) { return pathLink(r.name.replace(/^https?:\/\/[^/]+/, '')) + clicksTag(r.clicks); }, 'Times shown in results') + '</div></div>';
 			}
 			app.innerHTML = html;
 			wire();
