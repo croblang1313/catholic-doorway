@@ -460,7 +460,7 @@ document.getElementById('themebtn').onclick = function () {
 			html += '<div class="an-tiles">' + gt('Video views', tt.views) + gt('New followers', tt.follows) + gt('New likes', tt.likes) +
 				tile('Videos posted', fmt(tt.posted), change(tt.posted, tt.posted_before) + (tt.posted ? hintLine(fmt(tt.posted_views) + ' views on them so far') : '')) +
 				tile('Followers now', num(tt.followers)) + tile('Total likes now', num(tt.total_likes)) + '</div>' +
-				postList('Top TikToks posted in this period', tt.posts) +
+				(tt.video_error ? '<p class="hint">' + esc(tt.video_error) + '</p>' : postList('Top TikToks posted in this period', tt.posts)) +
 				'<p class="hint" style="margin-top:14px">TikTok only shares running totals, so the site saves a snapshot every day and shows the change. Video views here are views gained during the period; the top list shows each video\'s views so far.</p>' +
 				'<p class="hint">Connected: ' + esc(tt.name || 'TikTok') + '. <a href="#" id="ttdc" class="bad">Disconnect TikTok</a></p>';
 		}

@@ -715,13 +715,21 @@ async function ttRead(env) {
 	const me = await ttCall(tok.access, 'GET', 'user/info/?fields=display_name,username,follower_count,likes_count,video_count');
 	const videos = [];
 	let cursor = 0;
-	for (let i = 0; i < 10; i++) {
-		const d = await ttCall(tok.access, 'POST', 'video/list/?fields=id,create_time,cover_image_url,share_url,video_description,title,view_count,like_count,comment_count,share_count', Object.assign({ max_count: 20 }, cursor ? { cursor } : {}));
-		videos.push(...(d.videos || []));
-		if (!d.has_more) break;
-		cursor = d.cursor;
-	}
-	return { tok, user: me.user || {}, videos };
+	let videoError = '';
+	// video.list is optional: without it the account totals still work.
+	if (!tok.scope || tok.scope.split(',').includes('video.list')) {
+		try {
+			for (let i = 0; i < 10; i++) {
+				const d = await ttCall(tok.access, 'POST', 'video/list/?fields=id,create_time,cover_image_url,share_url,video_description,title,view_count,like_count,comment_count,share_count', Object.assign({ max_count: 20 }, cursor ? { cursor } : {}));
+				videos.push(...(d.videos || []));
+				if (!d.has_more) break;
+				cursor = d.cursor;
+			}
+		} catch (e) {
+			videoError = e.message || String(e);
+		}
+	} else videoError = 'The TikTok app does not have the video.list scope, so video views and the top list are not available.';
+	return { tok, user: me.user || {}, videos, videoError };
 }
 
 function dayKey(t) {
@@ -739,7 +747,7 @@ async function ttSnapshot(env, force) {
 		followers: r.user.follower_count || 0,
 		likes: r.user.likes_count || 0,
 		videos: r.user.video_count || 0,
-		views: r.videos.reduce((n, v) => n + (v.view_count || 0), 0),
+		views: r.videoError ? null : r.videos.reduce((n, v) => n + (v.view_count || 0), 0),
 	};
 	const out = snaps.filter((x) => x.day !== today).concat([snap]).slice(-200);
 	await env.SOCIAL.put('tt_snaps', JSON.stringify(out));
@@ -757,12 +765,13 @@ async function ttStats(env, days) {
 	const last = snaps[snaps.length - 1];
 	// The snapshot taken on or just before the first day of the period.
 	const base = snaps.filter((x) => x.day <= startDay).pop();
-	const gain = (k) => (base && last ? last[k] - base[k] : null);
+	const gain = (k) => (base && last && base[k] !== null && base[k] !== undefined && last[k] !== null && last[k] !== undefined ? last[k] - base[k] : null);
 	const inPeriod = r.videos.filter((v) => v.create_time * 1000 >= start);
 	const prevPeriod = r.videos.filter((v) => v.create_time * 1000 >= start - days * 86400000 && v.create_time * 1000 < start);
 	inPeriod.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
 	return {
 		name: r.tok.name || r.user.display_name || '',
+		video_error: r.videoError || '',
 		first: snaps.length ? snaps[0].day : '',
 		views: gain('views'),
 		follows: gain('followers'),
