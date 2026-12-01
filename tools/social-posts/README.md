@@ -26,3 +26,20 @@ Editing the text by hand keeps the notes and marks the score as being for the ea
 `brand-brief.md` holds the voice and the House Rules; the House Rules win over skill defaults.
 
 License: GPL-2.0-or-later.
+
+## Analytics tab (1.6.0)
+
+Shows how catholicdoorway.com is doing: visits, page views, a by-day chart, top pages, referrers,
+countries, devices and browsers from Cloudflare Web Analytics (the beacon in every page footer),
+and optionally Google Search Console clicks, impressions and top searches. Numbers are cached in KV
+for 10 minutes (`analytics:<days>`); Refresh skips the cache. Tokens never reach the page.
+
+- `CF_API_TOKEN` (secret): Cloudflare API token, Account permissions **Account Analytics: Read** and
+  **Account Settings: Read** (the second lets the Worker find the Web Analytics site by its beacon token).
+- `CF_ACCOUNT_ID` / `CF_SITE_TAG` (text, optional): skip the lookups.
+- `GSC_SERVICE_ACCOUNT` (secret, optional): the whole Google service account JSON key; add the
+  service account's email as a user on the `sc-domain:catholicdoorway.com` property.
+  `GSC_SITE` (text) overrides the property.
+
+The Worker reads the Web Analytics field names from the GraphQL schema (cached a week in KV as
+`cf_rum_schema`), so a renamed field drops one breakdown instead of breaking the tab.
