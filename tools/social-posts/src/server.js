@@ -12,7 +12,7 @@
  *   DRAFTS_TOKEN    secret: lets Claude or a script leave drafts (optional)
  *   SITE_NAME       text: shown on the page (optional)
  *
- * Version 1.5.0-cd (Catholic Doorway; Articles tab for This Week in the Church; Analytics tab for the website: Facebook, Instagram, X, TikTok only; optional post_on date on drafts). License: GPL-2.0-or-later.
+ * Version 1.5.0-cd (Catholic Doorway; Articles tab for This Week in the Church; Analytics tab for the website plus Facebook, Instagram and TikTok numbers: Facebook, Instagram, X, TikTok only; optional post_on date on drafts). License: GPL-2.0-or-later.
  */
 
 const VERSION = '1.0.0';
@@ -51,6 +51,10 @@ export default {
 			const msg = err && err.message ? err.message : String(err);
 			return json({ error: msg }, err && err.status ? err.status : 500);
 		}
+	},
+	// Optional daily cron trigger (Worker > Settings > Triggers): saves the TikTok snapshot each morning.
+	async scheduled(event, env, ctx) {
+		if (env.SOCIAL && env.TIKTOK_CLIENT_KEY) ctx.waitUntil(ttSnapshot(env, false).catch(() => null));
 	},
 };
 
@@ -154,6 +158,17 @@ async function route(request, env, ctx) {
 		const b = await readJson(request);
 		return json(await siteArticles(env, 'POST', '/api/articles/action', { slug: String(b.slug || ''), action: String(b.action || '') }));
 	}
+	if (path === '/api/tiktok/connect' && method === 'GET') {
+		return ttConnect(env, url);
+	}
+	if (path === '/api/tiktok/callback' && method === 'GET') {
+		return ttCallback(env, url);
+	}
+	if (path === '/api/tiktok/disconnect' && method === 'POST') {
+		await env.SOCIAL.delete('tiktok');
+		for (const d of [1, 7, 30, 90]) await env.SOCIAL.delete('analytics:' + d);
+		return json({ ok: true });
+	}
 	if (path === '/api/analytics' && method === 'GET') {
 		return json(await analytics(env, url));
 	}
@@ -229,11 +244,13 @@ async function analytics(env, url) {
 		const hit = await env.SOCIAL.get(cacheKey, 'json');
 		if (hit) return Object.assign(hit, { cached: true });
 	}
-	const [visitors, search] = await Promise.all([
+	const [visitors, search, social, tiktok] = await Promise.all([
 		cfVisitors(env, days).catch((e) => ({ error: e.message || String(e) })),
 		gscSearch(env, days).catch((e) => ({ error: e.message || String(e) })),
+		metaStats(env, days).catch((e) => ({ error: e.message || String(e) })),
+		ttStats(env, days).catch((e) => ({ error: e.message || String(e) })),
 	]);
-	const out = { days, made: Date.now(), visitors, search };
+	const out = { days, made: Date.now(), visitors, search, social, tiktok };
 	if (!visitors.error || !search.error) await env.SOCIAL.put(cacheKey, JSON.stringify(out), { expirationTtl: 600 });
 	return out;
 }
@@ -441,6 +458,305 @@ async function gscSearch(env, days) {
 /* ------------------------------------------------------------------ */
 /* Helpers                                                            */
 /* ------------------------------------------------------------------ */
+
+/* ---- Facebook and Instagram numbers (needs read_insights + instagram_manage_insights on the Page connection) ---- */
+
+// Splits [from, to] (unix seconds) into pieces no longer than maxDays, because Meta caps the range per call.
+function spans(from, to, maxDays) {
+	const out = [];
+	for (let a = from; a < to; a += maxDays * 86400) out.push([a, Math.min(to, a + maxDays * 86400)]);
+	return out;
+}
+
+async function metaStats(env, days) {
+	const s = await getSettings(env);
+	if (!s.meta_token || !s.meta_page_id) return { setup: true };
+	const end = Math.floor(Date.now() / 1000);
+	const start = end - days * 86400;
+	const prev = start - days * 86400;
+	const [fb, ig] = await Promise.all([
+		fbStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })),
+		s.meta_ig_id ? igStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })) : null,
+	]);
+	return { page: s.meta_page, ig_user: s.meta_ig_user, from: start * 1000, to: end * 1000, fb, ig };
+}
+
+const FB_METRICS = ['page_media_view', 'page_total_media_view_unique', 'page_post_engagements', 'page_video_views', 'page_daily_follows_unique', 'page_daily_unfollows_unique'];
+
+async function fbStats(s, prev, start, end) {
+	const page = s.meta_page_id;
+	const now = {}, before = {}, missing = [];
+	let refused = '';
+	// One call per metric, so a metric Meta has retired doesn't sink the rest.
+	await Promise.all(
+		FB_METRICS.map(async (m) => {
+			let got = false;
+			for (const [a, b] of spans(prev, end, 90)) {
+				let res;
+				try {
+					res = await graph(s, 'GET', page + '/insights', { metric: m, period: 'day', since: a, until: b });
+				} catch (e) {
+					if (/refused permission/.test(e.message)) refused = e.message;
+					continue;
+				}
+				for (const row of res.data || []) {
+					for (const v of row.values || []) {
+						const t = Date.parse(v.end_time) / 1000;
+						const n = typeof v.value === 'number' ? v.value : 0;
+						got = true;
+						if (t > start) now[m] = (now[m] || 0) + n;
+						else if (t > prev) before[m] = (before[m] || 0) + n;
+					}
+				}
+			}
+			if (!got) missing.push(m);
+		})
+	);
+	if (refused && missing.length === FB_METRICS.length) throw new Error(refused);
+	const info = await graph(s, 'GET', page, { fields: 'followers_count,fan_count' }).catch(() => ({}));
+	let posts = [];
+	try {
+		const res = await graph(s, 'GET', page + '/posts', {
+			fields: 'id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)',
+			since: start,
+			until: end,
+			limit: 50,
+		});
+		posts = await Promise.all(
+			(res.data || []).slice(0, 25).map(async (p) => {
+				let views = null;
+				try {
+					const ins = await graph(s, 'GET', p.id + '/insights', { metric: 'post_media_view' });
+					const row = (ins.data || [])[0];
+					views = row && row.values && row.values[0] ? Number(row.values[0].value) || 0 : null;
+				} catch (e) {
+					views = null;
+				}
+				const r = p.reactions && p.reactions.summary ? p.reactions.summary.total_count || 0 : 0;
+				const c = p.comments && p.comments.summary ? p.comments.summary.total_count || 0 : 0;
+				const sh = p.shares ? p.shares.count || 0 : 0;
+				return { text: String(p.message || '').slice(0, 160), at: Date.parse(p.created_time), link: p.permalink_url || '', pic: p.full_picture || '', views, interactions: r + c + sh };
+			})
+		);
+	} catch (e) {
+		posts = [];
+	}
+	posts.sort((a, b) => (b.views || 0) - (a.views || 0) || b.interactions - a.interactions);
+	return { now, before, missing, followers: info.followers_count ?? info.fan_count ?? null, posted: posts.length, posts: posts.slice(0, 5) };
+}
+
+async function igTotal(s, metric, a, b, extra) {
+	let sum = 0, got = false;
+	for (const [x, y] of spans(a, b, 30)) {
+		const res = await graph(s, 'GET', s.meta_ig_id + '/insights', Object.assign({ metric, period: 'day', metric_type: 'total_value', since: x, until: y }, extra || {}));
+		const row = (res.data || [])[0];
+		if (!row || !row.total_value) continue;
+		got = true;
+		if (extra && extra.breakdown) {
+			const out = {};
+			for (const bd of row.total_value.breakdowns || []) for (const r of bd.results || []) out[r.dimension_values[0]] = (out[r.dimension_values[0]] || 0) + (r.value || 0);
+			sum = typeof sum === 'object' ? sum : {};
+			for (const k in out) sum[k] = (sum[k] || 0) + out[k];
+		} else sum += Number(row.total_value.value) || 0;
+	}
+	return got ? sum : null;
+}
+
+async function igStats(s, prev, start, end) {
+	const ig = s.meta_ig_id;
+	const pair = async (m, extra) => {
+		const [n, b] = await Promise.all([igTotal(s, m, start, end, extra).catch((e) => e), igTotal(s, m, prev, start, extra).catch(() => null)]);
+		return n instanceof Error ? { err: n.message, now: null, before: b } : { now: n, before: b };
+	};
+	const [views, reach, engaged, inter, follows] = await Promise.all([pair('views'), pair('reach'), pair('accounts_engaged'), pair('total_interactions'), pair('follows_and_unfollows', { breakdown: 'follow_type' })]);
+	const all = [views, reach, engaged, inter];
+	const perm = all.find((x) => x.err && /refused permission/.test(x.err));
+	if (perm && all.every((x) => x.err)) throw new Error(perm.err);
+	const info = await graph(s, 'GET', ig, { fields: 'followers_count,username' }).catch(() => ({}));
+	let media = [];
+	try {
+		const res = await graph(s, 'GET', ig + '/media', { fields: 'id,caption,media_product_type,media_type,timestamp,permalink,thumbnail_url,media_url,like_count,comments_count', limit: 50 });
+		media = (res.data || []).filter((m) => {
+			const t = Date.parse(m.timestamp) / 1000;
+			return t >= start && t <= end;
+		});
+		media = await Promise.all(
+			media.slice(0, 25).map(async (m) => {
+				const out = { text: String(m.caption || '').slice(0, 160), at: Date.parse(m.timestamp), link: m.permalink || '', pic: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '', kind: m.media_product_type === 'REELS' ? 'Reel' : 'Post', views: null, interactions: (m.like_count || 0) + (m.comments_count || 0) };
+				try {
+					const ins = await graph(s, 'GET', m.id + '/insights', { metric: 'views,total_interactions' });
+					for (const row of ins.data || []) {
+						const v = row.total_value ? row.total_value.value : row.values && row.values[0] ? row.values[0].value : null;
+						if (row.name === 'views') out.views = Number(v) || 0;
+						if (row.name === 'total_interactions') out.interactions = Number(v) || 0;
+					}
+				} catch (e) {
+					/* keep likes + comments */
+				}
+				return out;
+			})
+		);
+	} catch (e) {
+		media = [];
+	}
+	media.sort((a, b) => (b.views || 0) - (a.views || 0) || b.interactions - a.interactions);
+	const f = follows.now && typeof follows.now === 'object' ? follows.now : null;
+	return {
+		views,
+		reach,
+		engaged,
+		interactions: inter,
+		follows: f ? f.FOLLOWER || 0 : null,
+		unfollows: f ? f.NON_FOLLOWER || 0 : null,
+		followers: info.followers_count ?? null,
+		posted: media.length,
+		post_views: media.reduce((n, m) => n + (m.views || 0), 0),
+		post_interactions: media.reduce((n, m) => n + (m.interactions || 0), 0),
+		posts: media.slice(0, 5),
+	};
+}
+
+/* ---- TikTok numbers (Login Kit + Display API; scopes user.info.basic, user.info.stats, video.list) ---- */
+// TikTok only gives running totals, so a snapshot is saved once a day (cron, or the first Analytics visit
+// of the day) and the report shows the change between snapshots.
+
+const TT_AUTH = 'https://www.tiktok.com/v2/auth/authorize/';
+const TT_API = 'https://open.tiktokapis.com/v2/';
+const TT_SCOPES = 'user.info.basic,user.info.stats,video.list';
+
+function ttRedirect(origin) {
+	return origin + '/api/tiktok/callback/';
+}
+
+async function ttConnect(env, url) {
+	if (!env.TIKTOK_CLIENT_KEY || !env.TIKTOK_CLIENT_SECRET) throw fail('Add the TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET secrets to this Worker first.');
+	const state = randomId(16);
+	await env.SOCIAL.put('tt_state:' + state, '1', { expirationTtl: 900 });
+	const q = new URLSearchParams({ client_key: env.TIKTOK_CLIENT_KEY, scope: TT_SCOPES, response_type: 'code', redirect_uri: ttRedirect(url.origin), state, disable_auto_auth: '1' });
+	return Response.redirect(TT_AUTH + '?' + q.toString(), 302);
+}
+
+async function ttToken(env, params) {
+	const body = new URLSearchParams(Object.assign({ client_key: env.TIKTOK_CLIENT_KEY, client_secret: env.TIKTOK_CLIENT_SECRET }, params));
+	const res = await fetch(TT_API + 'oauth/token/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' }, body });
+	const d = await res.json().catch(() => ({}));
+	if (!res.ok || d.error || !d.access_token) throw new Error('TikTok: ' + (d.error_description || d.error || 'HTTP ' + res.status));
+	const now = Date.now();
+	return { access: d.access_token, refresh: d.refresh_token, expires: now + (d.expires_in || 0) * 1000, refresh_expires: now + (d.refresh_expires_in || 0) * 1000, open_id: d.open_id || '', scope: d.scope || '' };
+}
+
+async function ttCallback(env, url) {
+	const back = (msg) => Response.redirect(url.origin + '/' + (msg ? '?tt=' + encodeURIComponent(msg.slice(0, 300)) : '?tt=ok') + '#analytics', 302);
+	const state = url.searchParams.get('state') || '';
+	if (!state || !(await env.SOCIAL.get('tt_state:' + state))) return back('That TikTok sign-in expired. Try Connect TikTok again.');
+	await env.SOCIAL.delete('tt_state:' + state);
+	if (url.searchParams.get('error')) return back(url.searchParams.get('error_description') || url.searchParams.get('error'));
+	try {
+		const tok = await ttToken(env, { code: url.searchParams.get('code') || '', grant_type: 'authorization_code', redirect_uri: ttRedirect(url.origin) });
+		const me = await ttCall(tok.access, 'GET', 'user/info/?fields=open_id,display_name');
+		tok.name = (me.user && me.user.display_name) || '';
+		tok.at = Date.now();
+		await env.SOCIAL.put('tiktok', JSON.stringify(tok));
+		await ttSnapshot(env, true).catch(() => null);
+		for (const d of [1, 7, 30, 90]) await env.SOCIAL.delete('analytics:' + d);
+		return back('');
+	} catch (e) {
+		return back(e.message);
+	}
+}
+
+async function ttCall(access, method, path, body) {
+	const res = await fetch(TT_API + path, { method, headers: Object.assign({ Authorization: 'Bearer ' + access }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+	const d = await res.json().catch(() => ({}));
+	if (!res.ok || (d.error && d.error.code && d.error.code !== 'ok')) throw new Error('TikTok: ' + ((d.error && (d.error.message || d.error.code)) || 'HTTP ' + res.status));
+	return d.data || {};
+}
+
+async function ttAccess(env) {
+	const tok = await env.SOCIAL.get('tiktok', 'json');
+	if (!tok) return null;
+	if (tok.expires - Date.now() > 5 * 60000) return tok;
+	if (tok.refresh_expires && tok.refresh_expires < Date.now()) throw new Error('The TikTok connection ran out after 180 days unused. Click Connect TikTok again.');
+	const fresh = await ttToken(env, { grant_type: 'refresh_token', refresh_token: tok.refresh });
+	const next = Object.assign(tok, fresh);
+	await env.SOCIAL.put('tiktok', JSON.stringify(next));
+	return next;
+}
+
+// Reads the account totals and every video's running counts (up to 200 videos).
+async function ttRead(env) {
+	const tok = await ttAccess(env);
+	if (!tok) return null;
+	const me = await ttCall(tok.access, 'GET', 'user/info/?fields=display_name,username,follower_count,likes_count,video_count');
+	const videos = [];
+	let cursor = 0;
+	for (let i = 0; i < 10; i++) {
+		const d = await ttCall(tok.access, 'POST', 'video/list/?fields=id,create_time,cover_image_url,share_url,video_description,title,view_count,like_count,comment_count,share_count', Object.assign({ max_count: 20 }, cursor ? { cursor } : {}));
+		videos.push(...(d.videos || []));
+		if (!d.has_more) break;
+		cursor = d.cursor;
+	}
+	return { tok, user: me.user || {}, videos };
+}
+
+function dayKey(t) {
+	return new Date(t).toISOString().slice(0, 10);
+}
+
+async function ttSnapshot(env, force) {
+	const snaps = (await env.SOCIAL.get('tt_snaps', 'json')) || [];
+	const today = dayKey(Date.now());
+	if (!force && snaps.length && snaps[snaps.length - 1].day === today) return snaps;
+	const r = await ttRead(env);
+	if (!r) return snaps;
+	const snap = {
+		day: today,
+		followers: r.user.follower_count || 0,
+		likes: r.user.likes_count || 0,
+		videos: r.user.video_count || 0,
+		views: r.videos.reduce((n, v) => n + (v.view_count || 0), 0),
+	};
+	const out = snaps.filter((x) => x.day !== today).concat([snap]).slice(-200);
+	await env.SOCIAL.put('tt_snaps', JSON.stringify(out));
+	return out;
+}
+
+async function ttStats(env, days) {
+	if (!env.TIKTOK_CLIENT_KEY || !env.TIKTOK_CLIENT_SECRET) return { setup: true };
+	const r = await ttRead(env);
+	if (!r) return { connect: true };
+	const snaps = await ttSnapshot(env, false);
+	const end = Date.now();
+	const start = end - days * 86400000;
+	const startDay = dayKey(start);
+	const last = snaps[snaps.length - 1];
+	// The snapshot taken on or just before the first day of the period.
+	const base = snaps.filter((x) => x.day <= startDay).pop();
+	const gain = (k) => (base && last ? last[k] - base[k] : null);
+	const inPeriod = r.videos.filter((v) => v.create_time * 1000 >= start);
+	const prevPeriod = r.videos.filter((v) => v.create_time * 1000 >= start - days * 86400000 && v.create_time * 1000 < start);
+	inPeriod.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
+	return {
+		name: r.tok.name || r.user.display_name || '',
+		first: snaps.length ? snaps[0].day : '',
+		views: gain('views'),
+		follows: gain('followers'),
+		likes: gain('likes'),
+		posted: inPeriod.length,
+		posted_before: prevPeriod.length,
+		posted_views: inPeriod.reduce((n, v) => n + (v.view_count || 0), 0),
+		followers: r.user.follower_count ?? null,
+		total_likes: r.user.likes_count ?? null,
+		posts: inPeriod.slice(0, 5).map((v) => ({
+			text: String(v.video_description || v.title || '').slice(0, 160),
+			at: v.create_time * 1000,
+			link: v.share_url || '',
+			pic: v.cover_image_url || '',
+			views: v.view_count || 0,
+			interactions: (v.like_count || 0) + (v.comment_count || 0) + (v.share_count || 0),
+		})),
+	};
+}
 
 function json(data, status = 200, headers = {}) {
 	return new Response(JSON.stringify(data), {

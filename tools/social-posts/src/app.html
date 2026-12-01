@@ -106,12 +106,13 @@ code{background:#eef0f3;border-radius:4px;padding:1px 5px;font-size:14px}
 .an-tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
 .an-tile .k{font-size:14px;color:var(--muted);font-weight:600}
 .an-tile .v{font-size:30px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.an-tile .d{font-size:13px;color:var(--muted)}
+.an-tile .d{display:block;font-size:13px;color:var(--muted);margin-top:4px}
 .an-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin:0 0 16px}.an-grid .card{margin:0}@media (max-width:600px){.an-grid{grid-template-columns:1fr}}
 .an-list{width:100%;border-collapse:collapse;font-size:15px}
 .an-list td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
 .an-list td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:1%}
 .an-list .nm{word-break:break-all}
+.an-h{font-size:22px;margin:28px 0 12px}.an-sub{font-size:17px;margin:16px 0 10px;display:flex;align-items:center;gap:8px}.dot{width:12px;height:12px;border-radius:50%;display:inline-block}.dot.fb{background:#1877f2}.dot.ig{background:#d62976}.an-posts{list-style:none;margin:0;padding:0}.an-posts li{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.an-posts li:last-child{border-bottom:0}.an-posts img,.an-posts .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--line)}.an-posts .t{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}a.bad{color:var(--bad)}
 .an-bar{height:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.75;margin-top:4px}
 .an-plot{display:grid;grid-template-columns:auto 1fr;gap:8px}.an-y{position:relative;width:36px;height:200px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.an-y span{position:absolute;right:0;transform:translateY(50%)}
 .an-chart{position:relative;min-width:0}.an-chart svg{display:block;width:100%;height:200px}.an-axis span{white-space:nowrap}.an-axis.even span{flex:1;text-align:center}@media (max-width:600px){.an-axis.even span:nth-child(even){visibility:hidden}.seg button{padding:10px 12px}}.an-bar.soc{opacity:.4}
@@ -392,7 +393,82 @@ document.getElementById('themebtn').onclick = function () {
 	function country(c) { if (!/^[A-Z]{2}$/.test(c || '')) { return c || 'Unknown'; } try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(c) || c; } catch (e) { return c; } }
 	function clicksTag(n) { return n ? ' <span class="hint">' + fmt(n) + (n === 1 ? ' click' : ' clicks') + '</span>' : ''; }
 	function pathLink(p) { return '<a href="https://catholicdoorway.com' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + esc(p || '/') + '</a>'; }
+	function tile(k, v, sub) { return '<div class="an-tile"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div>' + (sub || '') + '</div>'; }
+	function num(n) { return n === null || n === undefined ? '–' : fmt(n); }
+	function hintLine(t) { return '<span class="d">' + esc(t) + '</span>'; }
+	function postList(title, list) {
+		return '<h3 class="an-sub">' + esc(title) + '</h3>' + (list && list.length ? '<ul class="an-posts">' + list.map(function (p) {
+			var meta = new Date(p.at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + (p.kind ? ' · ' + p.kind : '') + (p.views !== null && p.views !== undefined ? ' · <b>' + fmt(p.views) + '</b> views' : '') + ' · <b>' + fmt(p.interactions) + '</b> interactions';
+			return '<li>' + (p.pic ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<span class="ph"></span>') + '<div><div class="t">' + esc(p.text || '(no text)') + '</div><div class="hint">' + meta + (p.link ? ' · <a href="' + esc(p.link) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '') + '</div></div></li>';
+		}).join('') + '</ul>' : '<p class="empty">Nothing posted in this period.</p>');
+	}
+	function socialHtml(m, tt) {
+		var html = '<h2 class="an-h">Social media</h2>';
+		if (!m || m.setup) {
+			html += '<div class="card"><h2>Facebook and Instagram</h2><p class="hint">Connect Facebook under Settings to see numbers here.</p></div>';
+		} else if (m.error) {
+			html += '<div class="msg err"><strong>Facebook and Instagram:</strong> ' + esc(m.error) + '</div>';
+		} else {
+			var f = m.fb || {}, i = m.ig;
+			html += '<div class="card"><h2>Facebook and Instagram</h2><h3 class="an-sub"><span class="dot fb"></span>Facebook' + (m.page ? ' · ' + esc(m.page) : '') + '</h3>';
+			if (f.error) {
+				html += '<div class="msg err">' + esc(f.error) + '</div>';
+			} else {
+				var n = f.now || {}, b = f.before || {}, has = function (k) { return f.missing.indexOf(k) < 0; };
+				var fbt = function (k, label, sub) { return tile(label, has(k) ? fmt(n[k]) : '–', has(k) ? change(n[k] || 0, b[k] || 0) + (sub ? hintLine(sub) : '') : hintLine('Facebook sent no numbers')); };
+				html += '<div class="an-tiles">' +
+					fbt('page_media_view', 'Views', 'Times your posts and Page were seen') +
+					fbt('page_total_media_view_unique', 'People reached', 'Added up day by day, so one person can count more than once') +
+					fbt('page_post_engagements', 'Interactions', 'Reactions, comments, shares and clicks') +
+					fbt('page_video_views', 'Video views') +
+					tile('New follows', has('page_daily_follows_unique') ? fmt(n.page_daily_follows_unique) : '–', has('page_daily_unfollows_unique') ? hintLine(fmt(n.page_daily_unfollows_unique) + ' unfollowed') : '') +
+					tile('Followers now', num(f.followers)) + '</div>';
+				if (f.missing.length === 6) { html += '<p class="hint">Facebook only shares Page numbers once a Page has 100 or more likes. The posts below still count.</p>'; }
+				html += postList('Top Facebook posts', f.posts);
+			}
+			if (i) {
+				html += '<h3 class="an-sub" style="margin-top:22px"><span class="dot ig"></span>Instagram' + (m.ig_user ? ' · @' + esc(m.ig_user) : '') + '</h3>';
+				if (i.error) {
+					html += '<div class="msg err">' + esc(i.error) + '</div>';
+				} else {
+					var it = function (x, label, fallback, sub) {
+						if (x.now === null || x.now === undefined) { return fallback ? tile(label, fmt(fallback[0]), hintLine(fallback[1])) : tile(label, '–', hintLine('Instagram sent no numbers')); }
+						return tile(label, fmt(x.now), change(x.now, x.before || 0) + (sub ? hintLine(sub) : ''));
+					};
+					var fromPosts = 'Added up from posts made in this period, because Instagram sent no account totals';
+					html += '<div class="an-tiles">' +
+						it(i.views, 'Views', [i.post_views, fromPosts]) +
+						it(i.reach, 'Accounts reached') +
+						it(i.interactions, 'Interactions', [i.post_interactions, fromPosts]) +
+						it(i.engaged, 'Accounts engaged') +
+						tile('New follows', num(i.follows), i.unfollows !== null ? hintLine(fmt(i.unfollows) + ' unfollowed') : hintLine('Instagram shares this from 100 followers')) +
+						tile('Followers now', num(i.followers)) + '</div>' + postList('Top Instagram posts', i.posts);
+				}
+			}
+			html += '<p class="hint" style="margin-top:14px">From Meta, usually up to 2 days behind.</p></div>';
+		}
+		html += '<div class="card"><h2>TikTok</h2>';
+		if (!tt || tt.setup) {
+			html += '<p class="hint">Add the <code>TIKTOK_CLIENT_KEY</code> and <code>TIKTOK_CLIENT_SECRET</code> secrets to this Worker, then come back to connect TikTok.</p>';
+		} else if (tt.error) {
+			html += '<div class="msg err">' + esc(tt.error) + '</div><p><a class="btn ghost" href="/api/tiktok/connect">Connect TikTok again</a></p>';
+		} else if (tt.connect) {
+			html += '<p>TikTok is not connected yet.</p><p><a class="btn" href="/api/tiktok/connect">Connect TikTok</a></p>';
+		} else {
+			var since = tt.first ? 'Starts counting from ' + postOnShort(tt.first) + ', when TikTok was connected' : '';
+			var gt = function (label, v) { return tile(label, v === null ? '–' : fmt(v), v === null ? hintLine(since) : ''); };
+			html += '<div class="an-tiles">' + gt('Video views', tt.views) + gt('New followers', tt.follows) + gt('New likes', tt.likes) +
+				tile('Videos posted', fmt(tt.posted), change(tt.posted, tt.posted_before) + (tt.posted ? hintLine(fmt(tt.posted_views) + ' views on them so far') : '')) +
+				tile('Followers now', num(tt.followers)) + tile('Total likes now', num(tt.total_likes)) + '</div>' +
+				postList('Top TikToks posted in this period', tt.posts) +
+				'<p class="hint" style="margin-top:14px">TikTok only shares running totals, so the site saves a snapshot every day and shows the change. Video views here are views gained during the period; the top list shows each video\'s views so far.</p>' +
+				'<p class="hint">Connected: ' + esc(tt.name || 'TikTok') + '. <a href="#" id="ttdc" class="bad">Disconnect TikTok</a></p>';
+		}
+		return html + '</div>';
+	}
 	function viewAnalytics(top, fresh) {
+		var ttm = new URLSearchParams(location.search).get('tt');
+		if (ttm) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignore */ } top += ttm === 'ok' ? '<div class="msg ok">TikTok is connected.</div>' : '<div class="msg err">TikTok: ' + esc(ttm) + '</div>'; fresh = true; }
 		var days = anDays();
 		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px"><div class="seg" role="group" aria-label="Time range">' + [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']].map(function (o) { return '<button type="button" data-d="' + o[0] + '" class="' + (o[0] === days ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="btn ghost" id="anr">Refresh</button></div>';
 		app.innerHTML = top + head + '<div class="card"><p class="hint">Loading website numbers…</p></div>';
@@ -440,8 +516,11 @@ document.getElementById('themebtn').onclick = function () {
 					'</div><div class="an-grid">' + anList('What people searched', s.queries, 'impressions', function (r) { return esc(r.name) + clicksTag(r.clicks); }, 'Times shown in results') +
 					anList('Pages found on Google', s.pages, 'impressions', function (r) { return pathLink(r.name.replace(/^https?:\/\/[^/]+/, '')) + clicksTag(r.clicks); }, 'Times shown in results') + '</div>';
 			}
+			html += socialHtml(d.social, d.tiktok);
 			app.innerHTML = html;
 			wire();
+			var dc = document.getElementById('ttdc');
+			if (dc) { dc.onclick = function (e) { e.preventDefault(); if (!confirm('Disconnect TikTok? The saved daily numbers are kept.')) { return; } api('POST', '/api/tiktok/disconnect', {}).then(function () { viewAnalytics(top, true); }); }; }
 			var tip = app.querySelector('.an-tip');
 			Array.prototype.forEach.call(app.querySelectorAll('.an-chart g[data-t]'), function (gEl) {
 				gEl.onmouseenter = function () { tip.textContent = gEl.getAttribute('data-t'); tip.style.display = 'block'; };
@@ -779,7 +858,7 @@ document.getElementById('themebtn').onclick = function () {
 			'<details class="howto"' + (s.connected ? '' : ' open') + '><summary>How to connect</summary><ol>' +
 			'<li>Make sure your Instagram is a <strong>Business</strong> or <strong>Creator</strong> account linked to your Facebook Page (Page settings → Linked accounts).</li>' +
 			'<li>At <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener">developers.facebook.com/apps</a>, sign in as a Page admin and create a <strong>Business</strong> app (or reuse one you have). In <strong>App settings → Basic</strong> add your domain, a privacy policy URL and a category, then switch the app to <strong>Live</strong>.</li>' +
-			'<li>Open the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>, pick the app, and add these permissions: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>business_management</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code>.</li>' +
+			'<li>Open the <a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Graph API Explorer</a>, pick the app, and add these permissions: <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>, <code>business_management</code>, <code>instagram_basic</code>, <code>instagram_content_publish</code>, and for the Analytics tab <code>read_insights</code> and <code>instagram_manage_insights</code>.</li>' +
 			'<li>Click <strong>Generate Access Token</strong>. When Facebook asks which Pages to allow, pick only the Page this site posts to, and its Instagram.</li>' +
 			'<li>Can\'t use the App Secret? Open the token in the <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noopener">Access Token Debugger</a> and click <strong>Extend Access Token</strong>; use the longer token.</li>' +
 			'<li>Paste it above and click Connect. Then make a test post with test mode on before turning test mode off.</li></ol></details></div>';

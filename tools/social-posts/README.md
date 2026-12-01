@@ -43,3 +43,20 @@ for 10 minutes (`analytics:<days>`); Refresh skips the cache. Tokens never reach
 
 The Worker reads the Web Analytics field names from the GraphQL schema (cached a week in KV as
 `cf_rum_schema_v2`), so a renamed field drops one breakdown instead of breaking the tab.
+### Social media on the Analytics tab
+
+- **Facebook and Instagram** use the Page connection from Settings. It needs two more permissions
+  than posting: `read_insights` and `instagram_manage_insights` (connect again after adding them).
+  Page metrics: `page_media_view`, `page_total_media_view_unique`, `page_post_engagements`,
+  `page_video_views`, `page_daily_follows_unique`, `page_daily_unfollows_unique` (one call per metric,
+  90-day chunks). Instagram: `views`, `reach`, `accounts_engaged`, `total_interactions`,
+  `follows_and_unfollows` (`metric_type=total_value`, 30-day chunks), plus per-post `views` and
+  `total_interactions`. Facebook gives Page numbers only from 100 likes, Instagram follows only from
+  100 followers; the tiles show a dash until then.
+- **TikTok** uses its own TikTok developer app (Login Kit, scopes `user.info.basic`,
+  `user.info.stats`, `video.list`). Redirect URI: `https://social.catholicdoorway.com/api/tiktok/callback/`.
+  Secrets `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`. Tokens live in KV `tiktok` and refresh
+  themselves. TikTok only gives running totals, so a snapshot is saved once a day in KV `tt_snaps`
+  (by a daily Cron Trigger on the Worker if one is set, otherwise on the first Analytics visit of the
+  day); gains count from the first snapshot.
+
