@@ -541,14 +541,20 @@ async function fbStats(s, prev, start, end) {
 		posts = await Promise.all(
 			(res.data || []).slice(0, 25).map(async (p) => {
 				let views = null;
-				try {
-					const ins = await graph(s, 'GET', p.id + '/insights', { metric: 'post_media_view' });
-					const row = (ins.data || [])[0];
-					views = row && row.values && row.values[0] ? Number(row.values[0].value) || 0 : null;
-				} catch (e) {
-					views = null;
+				let insReactions = 0;
+				for (const metric of ['post_media_view', 'post_reactions_by_type_total']) {
+					try {
+						const ins = await graph(s, 'GET', p.id + '/insights', { metric });
+						const row = (ins.data || [])[0];
+						const v = row && row.values && row.values[0] ? row.values[0].value : null;
+						if (metric === 'post_media_view') views = v === null ? null : Number(v) || 0;
+						else if (v && typeof v === 'object') insReactions = Object.values(v).reduce((n, x) => n + (Number(x) || 0), 0);
+					} catch (e) {
+						/* leave it out */
+					}
 				}
-				const r = p.reactions && p.reactions.summary ? p.reactions.summary.total_count || 0 : 0;
+				// Reaction counts on the post need pages_read_user_content; insights give them without it.
+				const r = Math.max(p.reactions && p.reactions.summary ? p.reactions.summary.total_count || 0 : 0, insReactions);
 				const c = p.comments && p.comments.summary ? p.comments.summary.total_count || 0 : 0;
 				const sh = p.shares ? p.shares.count || 0 : 0;
 				return { text: String(p.message || '').slice(0, 160), at: Date.parse(p.created_time), link: p.permalink_url || '', pic: p.full_picture || '', views, interactions: r + c + sh };
