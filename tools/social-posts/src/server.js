@@ -515,13 +515,18 @@ async function fbStats(s, prev, start, end) {
 	if (refused && missing.length === FB_METRICS.length) throw new Error(refused);
 	const info = await graph(s, 'GET', page, { fields: 'followers_count,fan_count' }).catch(() => ({}));
 	let posts = [];
+	let postsError = '';
 	try {
-		const res = await graph(s, 'GET', page + '/posts', {
-			fields: 'id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)',
-			since: start,
-			until: end,
-			limit: 50,
-		});
+		const q = { since: start, until: end, limit: 50 };
+		let res;
+		try {
+			res = await graph(s, 'GET', page + '/posts', Object.assign({ fields: 'id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)' }, q));
+		} catch (e) {
+			// Reactions and comments can need pages_read_user_content; fall back to the post itself.
+			postsError = e.message;
+			res = await graph(s, 'GET', page + '/posts', Object.assign({ fields: 'id,message,created_time,permalink_url,full_picture,shares' }, q));
+			postsError = '';
+		}
 		posts = await Promise.all(
 			(res.data || []).slice(0, 25).map(async (p) => {
 				let views = null;
@@ -540,9 +545,10 @@ async function fbStats(s, prev, start, end) {
 		);
 	} catch (e) {
 		posts = [];
+		postsError = e.message || String(e);
 	}
 	posts.sort((a, b) => (b.views || 0) - (a.views || 0) || b.interactions - a.interactions);
-	return { now, before, missing, followers: info.followers_count ?? info.fan_count ?? null, posted: posts.length, posts: posts.slice(0, 5) };
+	return { now, before, missing, followers: info.followers_count ?? info.fan_count ?? null, posted: posts.length, posts: posts.slice(0, 5), posts_error: postsError };
 }
 
 async function igTotal(s, metric, a, b, extra) {
@@ -598,6 +604,7 @@ async function igStats(s, prev, start, end) {
 		);
 	} catch (e) {
 		media = [];
+		var mediaError = e.message || String(e);
 	}
 	media.sort((a, b) => (b.views || 0) - (a.views || 0) || b.interactions - a.interactions);
 	const f = follows.now && typeof follows.now === 'object' ? follows.now : null;
@@ -613,6 +620,7 @@ async function igStats(s, prev, start, end) {
 		post_views: media.reduce((n, m) => n + (m.views || 0), 0),
 		post_interactions: media.reduce((n, m) => n + (m.interactions || 0), 0),
 		posts: media.slice(0, 5),
+		posts_error: typeof mediaError === 'string' ? mediaError : '',
 	};
 }
 

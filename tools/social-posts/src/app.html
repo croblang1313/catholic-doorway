@@ -424,7 +424,7 @@ document.getElementById('themebtn').onclick = function () {
 					tile('New follows', has('page_daily_follows_unique') ? fmt(n.page_daily_follows_unique) : '–', has('page_daily_unfollows_unique') ? hintLine(fmt(n.page_daily_unfollows_unique) + ' unfollowed') : '') +
 					tile('Followers now', num(f.followers)) + '</div>';
 				if (f.missing.length === 6) { html += '<p class="hint">Facebook only shares Page numbers once a Page has 100 or more likes. The posts below still count.</p>'; }
-				html += postList('Top Facebook posts', f.posts);
+				html += postList('Top Facebook posts', f.posts) + (f.posts_error ? '<p class="hint">Facebook would not list the posts: ' + esc(f.posts_error) + '</p>' : '');
 			}
 			if (i) {
 				html += '<h3 class="an-sub" style="margin-top:22px"><span class="dot ig"></span>Instagram' + (m.ig_user ? ' · @' + esc(m.ig_user) : '') + '</h3>';
@@ -442,7 +442,7 @@ document.getElementById('themebtn').onclick = function () {
 						it(i.interactions, 'Interactions', [i.post_interactions, fromPosts]) +
 						it(i.engaged, 'Accounts engaged') +
 						tile('New follows', num(i.follows), i.unfollows !== null ? hintLine(fmt(i.unfollows) + ' unfollowed') : hintLine('Instagram shares this from 100 followers')) +
-						tile('Followers now', num(i.followers)) + '</div>' + postList('Top Instagram posts', i.posts);
+						tile('Followers now', num(i.followers)) + '</div>' + postList('Top Instagram posts', i.posts) + (i.posts_error ? '<p class="hint">Instagram would not list the posts: ' + esc(i.posts_error) + '</p>' : '');
 				}
 			}
 			html += '<p class="hint" style="margin-top:14px">From Meta, usually up to 2 days behind.</p></div>';
