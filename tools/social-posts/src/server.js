@@ -518,15 +518,26 @@ async function fbStats(s, prev, start, end) {
 	let postsError = '';
 	try {
 		const q = { since: start, until: end, limit: 50 };
-		let res;
-		try {
-			res = await graph(s, 'GET', page + '/posts', Object.assign({ fields: 'id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)' }, q));
-		} catch (e) {
-			// Reactions and comments can need pages_read_user_content; fall back to the post itself.
-			postsError = e.message;
-			res = await graph(s, 'GET', page + '/posts', Object.assign({ fields: 'id,message,created_time,permalink_url,full_picture,shares' }, q));
-			postsError = '';
+		// Try the Page's posts, then its published posts, then its feed; with and without reaction counts
+		// (those can need pages_read_user_content). The first list that has anything wins.
+		let res = { data: [] };
+		const tried = [];
+		outer: for (const edge of ['posts', 'published_posts', 'feed']) {
+			for (const fields of ['id,message,created_time,permalink_url,full_picture,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)', 'id,message,created_time,permalink_url,full_picture,shares']) {
+				try {
+					const r = await graph(s, 'GET', page + '/' + edge, Object.assign({ fields }, q));
+					tried.push(edge + ': ' + (r.data || []).length);
+					if ((r.data || []).length) {
+						res = r;
+						break outer;
+					}
+					break;
+				} catch (e) {
+					tried.push(edge + ': ' + (e.message || e));
+				}
+			}
 		}
+		if (!res.data.length) postsError = 'Facebook listed no posts for these dates (' + tried.join('; ') + ').';
 		posts = await Promise.all(
 			(res.data || []).slice(0, 25).map(async (p) => {
 				let views = null;
