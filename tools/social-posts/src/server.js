@@ -422,8 +422,20 @@ async function gscSearch(env, days) {
 		if (!r.ok) throw new Error('Search Console: ' + ((d.error && d.error.message) || r.status) + (r.status === 403 ? ' Add ' + sa.client_email + ' as a user on the Search Console property.' : ''));
 		return (d.rows || []).map((x) => ({ name: (x.keys || [])[0] || '', clicks: x.clicks || 0, impressions: x.impressions || 0, ctr: x.ctr || 0, position: x.position || 0 }));
 	};
-	const [tot, queries, pages] = await Promise.all([ask([], 1), ask(['query'], 15), ask(['page'], 10)]);
-	return { from: startDate, to: endDate, total: tot[0] || { clicks: 0, impressions: 0, ctr: 0, position: 0 }, queries, pages };
+	const [tot, queries, pages] = await Promise.all([ask([], 1), ask(['query'], 100), ask(['page'], 100)]);
+	// The same page can come back as www/non-www or http/https; add those together by path.
+	const merged = new Map();
+	for (const r of pages) {
+		const k = r.name.replace(/^https?:\/\/(www\.)?[^/]+/, '').replace(/(.)\/$/, '$1') || '/';
+		const x = merged.get(k) || { name: k, clicks: 0, impressions: 0, pos: 0 };
+		x.clicks += r.clicks;
+		x.impressions += r.impressions;
+		x.pos += r.position * r.impressions;
+		merged.set(k, x);
+	}
+	const top = (list, n) => list.sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks).slice(0, n);
+	const pageRows = [...merged.values()].map((x) => ({ name: x.name, clicks: x.clicks, impressions: x.impressions, ctr: x.impressions ? x.clicks / x.impressions : 0, position: x.impressions ? x.pos / x.impressions : 0 }));
+	return { from: startDate, to: endDate, total: tot[0] || { clicks: 0, impressions: 0, ctr: 0, position: 0 }, queries: top(queries, 15), pages: top(pageRows, 15) };
 }
 
 /* ------------------------------------------------------------------ */
