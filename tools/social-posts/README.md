@@ -42,4 +42,4 @@ for 10 minutes (`analytics:<days>`); Refresh skips the cache. Tokens never reach
   `GSC_SITE` (text) overrides the property.
 
 The Worker reads the Web Analytics field names from the GraphQL schema (cached a week in KV as
-`cf_rum_schema`), so a renamed field drops one breakdown instead of breaking the tab.
+`cf_rum_schema_v2`), so a renamed field drops one breakdown instead of breaking the tab.

@@ -214,7 +214,7 @@ const BEACON_TOKEN = 'e8528e6a106c4138a78b047670f742e1'; // From the website's f
 const RUM = 'rumPageloadEventsAdaptiveGroups';
 // The first name the schema actually has is used; a breakdown whose field is missing is left out.
 const RUM_DIMS = {
-	date: ['date'],
+	date: ['date', 'datetimeDay', 'datetimeHour'],
 	page: ['requestPath'],
 	referrer: ['refererHost', 'refererHostname', 'referer'],
 	country: ['countryName', 'clientCountryName'],
@@ -294,7 +294,7 @@ async function cfSiteTag(env, account) {
 // Reads the field names of the Web Analytics dataset from the API itself, so a renamed field
 // drops one breakdown instead of breaking the tab. Kept for a week.
 async function rumSchema(env) {
-	const saved = await env.SOCIAL.get('cf_rum_schema', 'json');
+	const saved = await env.SOCIAL.get('cf_rum_schema_v2', 'json');
 	if (saved) return saved;
 	const T = 'fragment T on __Type{name kind ofType{name kind ofType{name kind ofType{name kind}}}}';
 	const typeOf = (t) => { while (t && !t.name) t = t.ofType; return t ? t.name : ''; };
@@ -319,8 +319,22 @@ async function rumSchema(env) {
 	const fnames = (filter.inputFields || []).map((f) => f.name);
 	const out = { dims: {}, visits: (sums.fields || []).some((f) => f.name === 'visits'), time: fnames.includes('datetime_geq') ? 'datetime' : 'date', lt: fnames.includes('datetime_lt') || fnames.includes('date_lt') ? 'lt' : 'leq', siteTag: fnames.includes('siteTag') };
 	for (const [k, names] of Object.entries(RUM_DIMS)) out.dims[k] = names.find((n) => have.includes(n)) || '';
-	await env.SOCIAL.put('cf_rum_schema', JSON.stringify(out), { expirationTtl: 7 * 86400 });
+	out.all = have;
+	await env.SOCIAL.put('cf_rum_schema_v2', JSON.stringify(out), { expirationTtl: 7 * 86400 });
 	return out;
+}
+
+// Adds up hourly rows into days (UTC) when the data set has no plain date field.
+function byDay(list) {
+	const m = new Map();
+	for (const r of list) {
+		const k = r.name.slice(0, 10);
+		const x = m.get(k) || { name: k, views: 0, visits: 0 };
+		x.views += r.views;
+		x.visits += r.visits;
+		m.set(k, x);
+	}
+	return [...m.values()].sort((a, b) => (a.name < b.name ? -1 : 1));
 }
 
 function isoDay(t) {
@@ -346,7 +360,7 @@ async function cfVisitors(env, days) {
 	const m = 'count' + (sc.visits ? ' sum{visits}' : '');
 	const d = sc.dims;
 	let q = 'tot:' + RUM + '(limit:1,filter:' + F + '){' + m + '} prev:' + RUM + '(limit:1,filter:' + P + '){' + m + '}';
-	if (d.date && days > 1) q += ' days:' + RUM + '(limit:100,filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
+	if (d.date && days > 1) q += ' days:' + RUM + '(limit:' + (d.date === 'datetimeHour' ? days * 24 + 48 : 100) + ',filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
 	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) {
 		if (d[k]) q += ' ' + k + ':' + RUM + '(limit:' + (k === 'page' ? 15 : 10) + ',filter:' + F + ',orderBy:[count_DESC]){' + m + ' dimensions{' + d[k] + '}}';
 	}
@@ -360,7 +374,8 @@ async function cfVisitors(env, days) {
 		total: num((a.tot || [])[0]),
 		previous: num((a.prev || [])[0]),
 		has_visits: sc.visits,
-		daily: rows(a.days, d.date),
+		fields: sc.all || [],
+		daily: byDay(rows(a.days, d.date)),
 	};
 	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) out[k] = d[k] ? rows(a[k], d[k]) : null;
 	return out;

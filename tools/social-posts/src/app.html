@@ -390,7 +390,7 @@ document.getElementById('themebtn').onclick = function () {
 					anList('Countries', v.country, 'views', function (r) { return esc(country(r.name)); }) +
 					anList('Devices', v.device, 'views', function (r) { return esc(r.name ? r.name.charAt(0).toUpperCase() + r.name.slice(1) : 'Unknown'); }) +
 					anList('Browsers', v.browser, 'views', function (r) { return esc(r.name || 'Unknown'); }) +
-					'</div><p class="hint" style="margin-top:14px">Counts people whose browser ran the Cloudflare beacon, so ad blockers and bots are left out. Numbers refresh every 10 minutes.</p></div>';
+					'</div><p class="hint" style="margin-top:14px">Counts browsers that ran the Cloudflare beacon. People with ad blockers are missed, and some bots that run scripts get counted. On a smaller site Cloudflare estimates the lists from a sample, so small numbers come out rounded (100, 200, 1,000). Numbers refresh every 10 minutes.</p>' + (v.daily && v.daily.length ? '' : '<p class="hint">No by-day numbers came back. Fields Cloudflare offers: ' + esc((v.fields || []).join(', ')) + '</p>') + '</div>';
 			}
 			if (s.setup) {
 				html += '<div class="card"><h2>Google searches (optional)</h2><p class="hint">Add a secret named <code>GSC_SERVICE_ACCOUNT</code> (a Google service account key with access to the Search Console property) to see what people searched on Google to find the site.</p></div>';
