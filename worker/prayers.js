@@ -121,17 +121,30 @@ async function listAll(env, prefix) {
 
 const PUBLIC_URL = "https://catholicdoorway.com/api/prayers.json";
 
+// The wall is saved as one KV value (WALL_CACHE) so a page load costs one read instead of a KV
+// list() (the free plan allows only 1,000 lists a day). Publishing or taking down a request
+// rewrites it at once; it also expires after an hour so "I prayed" counts catch up, which keeps
+// visitor-driven list() calls to about 24 a day.
+const WALL_CACHE = "cache:prayers-public";
+
+async function saveWall(env, pub) {
+  const rows = pub
+    .map((r) => ({ id: r.key.slice(7), name: r.name || "", text: r.text, lang: r.lang, date: (r.approved || r.submitted || "").slice(0, 10), sent: (r.submitted || "").slice(0, 10), count: r.count || 0, exp: r.exp || 0 }))
+    .sort((a, b) => (b.sent + b.id).localeCompare(a.sent + a.id));
+  await env.LISTINGS.put(WALL_CACHE, JSON.stringify(rows), { expirationTtl: 3600 });
+  return rows;
+}
+
 async function published(env, ctx) {
   const headers = { "Cache-Control": "public, max-age=60" };
   if (!env.LISTINGS) return json({ prayers: [], ready: false }, 200, headers);
   const cache = typeof caches !== "undefined" ? caches.default : null;
   const hit = cache && (await cache.match(PUBLIC_URL));
   if (hit) return hit;
+  let rows = await env.LISTINGS.get(WALL_CACHE, { type: "json", cacheTtl: 60 });
+  if (!rows) rows = await saveWall(env, await listAll(env, "prayer:"));
   const t = now();
-  const rows = (await listAll(env, "prayer:"))
-    .filter((r) => !r.exp || r.exp > t)
-    .map((r) => ({ id: r.key.slice(7), name: r.name || "", text: r.text, lang: r.lang, date: (r.approved || r.submitted || "").slice(0, 10), sent: (r.submitted || "").slice(0, 10), count: r.count || 0 }))
-    .sort((a, b) => (b.sent + b.id).localeCompare(a.sent + a.id));
+  rows = rows.filter((r) => !r.exp || r.exp > t).map(({ exp, ...r }) => r);
   const res = json({ prayers: rows, ready: true }, 200, headers);
   if (cache && ctx) ctx.waitUntil(cache.put(PUBLIC_URL, res.clone()));
   return res;
@@ -209,7 +222,7 @@ async function admin(request, env, ctx) {
   const token = String(form.get("token") || "");
   if (!(await sameSecret(token, env.ADMIN_TOKEN))) return login("<p><strong>That password is not right.</strong></p>");
   const key = String(form.get("key") || ""), action = String(form.get("action") || "");
-  let note = "";
+  let note = "", changed = null; // changed: [published key, new value or null when taken down]
   if (key && /^prayer(-pending|-private)?:[\w-]+$/.test(key)) {
     const v = await env.LISTINGS.get(key, "json");
     if (v && action === "approve" && key.startsWith("prayer-pending:")) {
@@ -219,17 +232,25 @@ async function admin(request, env, ctx) {
         v.name = name; v.text = text; v.approved = new Date().toISOString();
         if (await keep(env, "prayer:" + key.slice(15), v)) {
           await env.LISTINGS.delete(key);
-          await forget(ctx);
+          changed = ["prayer:" + key.slice(15), v];
           note = "<p>Published.</p>";
         } else note = "<p>That request has nearly reached 30 days, so it was not published.</p>";
       } else note = "<p>The request text is too short to publish.</p>";
     } else if (v && action === "reject") {
       await env.LISTINGS.delete(key);
-      if (key.startsWith("prayer:")) await forget(ctx);
+      if (key.startsWith("prayer:")) changed = [key, null];
       note = "<p>Removed.</p>";
     }
   }
-  const [pend, priv, pub] = await Promise.all([listAll(env, "prayer-pending:"), listAll(env, "prayer-private:"), listAll(env, "prayer:")]);
+  let [pend, priv, pub] = await Promise.all([listAll(env, "prayer-pending:"), listAll(env, "prayer-private:"), listAll(env, "prayer:")]);
+  // KV list() can lag a moment behind a write, so put the change just made into the listed rows.
+  if (note === "<p>Published.</p>" || note === "<p>Removed.</p>") { pend = pend.filter((r) => r.key !== key); priv = priv.filter((r) => r.key !== key); }
+  if (changed) {
+    pub = pub.filter((r) => r.key !== changed[0]);
+    if (changed[1]) pub.push({ key: changed[0], ...changed[1] });
+    await saveWall(env, pub);
+    await forget(ctx);
+  }
   const order = (a, b) => (b.crisis ? 1 : 0) - (a.crisis ? 1 : 0) || (a.submitted || "").localeCompare(b.submitted || "");
   pend.sort(order); priv.sort(order);
   pub.sort((a, b) => (b.submitted || "").localeCompare(a.submitted || ""));

@@ -125,15 +125,40 @@ async function listAll(env, prefix) {
   return out;
 }
 
-async function approved(env) {
-  if (!env.LISTINGS) return json({ listings: [], ready: false }, 200, { "Cache-Control": "public, max-age=300" });
-  const rows = (await listAll(env, "approved:")).map((r) => {
-    r.id = r.key.slice(9);
+// The public list is saved as one KV value (OCIA_CACHE) so a page load costs one read instead of a
+// KV list() (the free plan allows only 1,000 lists a day). It is rewritten whenever an admin
+// action or the weekly stream check changes a published listing, and expires after a day as a
+// safety net, so at most about one list() a day comes from visitors.
+const OCIA_CACHE = "cache:ocia-public";
+
+function publicRows(appr) {
+  const rows = appr.map((r) => {
+    r = { ...r, id: r.key.slice(9) };
     if (r.stream_off) r.stream = "";
     return Object.fromEntries(PUBLIC.map((k) => [k, r[k] || (k === "langs" ? [] : "")]));
   });
   rows.sort((a, b) => (a.state + a.city + a.parish).localeCompare(b.state + b.city + b.parish));
+  return rows;
+}
+
+async function savePublic(env, appr) {
+  const rows = publicRows(appr);
+  await env.LISTINGS.put(OCIA_CACHE, JSON.stringify(rows), { expirationTtl: 86400 });
+  return rows;
+}
+
+async function approved(env) {
+  if (!env.LISTINGS) return json({ listings: [], ready: false }, 200, { "Cache-Control": "public, max-age=300" });
+  let rows = await env.LISTINGS.get(OCIA_CACHE, { type: "json", cacheTtl: 60 });
+  if (!rows) rows = await savePublic(env, await listAll(env, "approved:"));
   return json({ listings: rows, ready: true }, 200, { "Cache-Control": "public, max-age=300" });
+}
+
+// KV list() can lag a moment behind a write, so put the change just made into the listed rows.
+function patch(rows, key, v) {
+  const out = rows.filter((r) => r.key !== key);
+  if (v) out.push({ key, ...v });
+  return out;
 }
 
 function page(inner) {
@@ -168,7 +193,7 @@ async function admin(request, env) {
   const token = String(form.get("token") || "");
   if (!(await sameSecret(token, env.ADMIN_TOKEN))) return login("<p><strong>That password is not right.</strong></p>");
   const key = String(form.get("key") || ""), action = String(form.get("action") || "");
-  let note = "";
+  let note = "", changed = null; // changed: [approved key, new value or null when removed]
   if (key && /^(pending|approved):[\w-]+$/.test(key)) {
     const v = await env.LISTINGS.get(key, "json");
     const today = new Date().toISOString().slice(0, 10);
@@ -177,19 +202,27 @@ async function admin(request, env) {
       if (v.stream) v.checked = today;
       await env.LISTINGS.put("approved:" + key.slice(8), JSON.stringify(v));
       await env.LISTINGS.delete(key);
+      changed = ["approved:" + key.slice(8), v];
       note = `<p>Published ${esc(v.parish)}.</p>`;
     } else if (v && key.startsWith("approved:") && ["checked", "stream_off", "stream_on"].includes(action)) {
       if (action === "checked") { v.checked = today; v.reports = 0; v.reported = ""; v.stream_fail = ""; v.stream_off = false; }
       if (action === "stream_off") v.stream_off = true;
       if (action === "stream_on") v.stream_off = false;
       await env.LISTINGS.put(key, JSON.stringify(v));
+      changed = [key, v];
       note = `<p>Updated ${esc(v.parish)}.</p>`;
     } else if (v && (action === "reject" || action === "remove")) {
       await env.LISTINGS.delete(key);
+      if (key.startsWith("approved:")) changed = [key, null];
       note = `<p>Removed ${esc(v.parish)}.</p>`;
     }
   }
-  const [pend, appr] = await Promise.all([listAll(env, "pending:"), listAll(env, "approved:")]);
+  let [pend, appr] = await Promise.all([listAll(env, "pending:"), listAll(env, "approved:")]);
+  if (key.startsWith("pending:") && note) pend = pend.filter((r) => r.key !== key);
+  if (changed) {
+    appr = patch(appr, changed[0], changed[1]);
+    await savePublic(env, appr);
+  }
   appr.sort((a, b) => (b.reports || 0) + (b.stream_fail ? 1 : 0) - (a.reports || 0) - (a.stream_fail ? 1 : 0));
   return page(`<h1>OCIA listings review</h1>${note}<p>Check each parish before publishing, for example by calling the parish office or looking for the contact on the parish website.</p>
 <h2>Waiting for review (${pend.length})</h2>${pend.map((r) => card(r, token)).join("") || "<p>Nothing waiting.</p>"}
@@ -225,9 +258,10 @@ async function report(request, env) {
 // Other answers (some sites block automated visits) leave the date as it was.
 export async function checkStreams(env) {
   if (!env.LISTINGS) return { checked: 0 };
-  const rows = (await listAll(env, "approved:")).filter((r) => r.stream && !r.stream_off);
+  const all = await listAll(env, "approved:");
+  const rows = all.filter((r) => r.stream && !r.stream_off);
   const today = new Date().toISOString().slice(0, 10);
-  let n = 0;
+  let n = 0, edits = 0;
   for (const r of rows) {
     let status = 0;
     try {
@@ -242,7 +276,10 @@ export async function checkStreams(env) {
     else if (status === 404 || status === 410) v.stream_fail = `HTTP ${status} on ${today}`;
     else continue;
     await env.LISTINGS.put(key, JSON.stringify(v));
+    Object.assign(r, v);
+    edits++;
   }
+  if (edits) await savePublic(env, all);
   return { checked: n, total: rows.length };
 }
 
