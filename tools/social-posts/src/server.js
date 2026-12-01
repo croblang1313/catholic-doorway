@@ -223,7 +223,7 @@ const RUM_DIMS = {
 };
 
 async function analytics(env, url) {
-	const days = [1, 7, 30].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
+	const days = [1, 7, 30, 90].includes(+url.searchParams.get('days')) ? +url.searchParams.get('days') : 7;
 	const cacheKey = 'analytics:' + days;
 	if (url.searchParams.get('fresh') !== '1') {
 		const hit = await env.SOCIAL.get(cacheKey, 'json');
@@ -362,7 +362,7 @@ async function cfVisitors(env, days) {
 	let q = 'tot:' + RUM + '(limit:1,filter:' + F + '){' + m + '} prev:' + RUM + '(limit:1,filter:' + P + '){' + m + '}';
 	if (d.date && days > 1) q += ' days:' + RUM + '(limit:' + (d.date === 'datetimeHour' ? days * 24 + 48 : 100) + ',filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
 	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) {
-		if (d[k]) q += ' ' + k + ':' + RUM + '(limit:' + (k === 'page' ? 15 : 10) + ',filter:' + F + ',orderBy:[count_DESC]){' + m + ' dimensions{' + d[k] + '}}';
+		if (d[k]) q += ' ' + k + ':' + RUM + '(limit:' + (k === 'referrer' ? 30 : k === 'page' ? 15 : 10) + ',filter:' + F + ',orderBy:[' + (sc.visits ? 'sum_visits_DESC' : 'count_DESC') + ']){' + m + ' dimensions{' + d[k] + '}}';
 	}
 	const data = await cfGql(env, '{viewer{accounts(filter:{accountTag:"' + account + '"}){' + q + '}}}');
 	const a = (data.viewer.accounts || [])[0] || {};

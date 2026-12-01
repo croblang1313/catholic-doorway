@@ -113,10 +113,11 @@ code{background:#eef0f3;border-radius:4px;padding:1px 5px;font-size:14px}
 .an-list td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:1%}
 .an-list .nm{word-break:break-all}
 .an-bar{height:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.75;margin-top:4px}
-.an-chart{position:relative}.an-chart svg{display:block;width:100%;height:180px}
+.an-plot{display:grid;grid-template-columns:auto 1fr;gap:8px}.an-y{position:relative;width:36px;height:200px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.an-y span{position:absolute;right:0;transform:translateY(50%)}
+.an-chart{position:relative;min-width:0}.an-chart svg{display:block;width:100%;height:200px}.an-axis span{white-space:nowrap}.an-axis.even span{flex:1;text-align:center}@media (max-width:600px){.an-axis.even span:nth-child(even){visibility:hidden}.seg button{padding:10px 12px}}.an-bar.soc{opacity:.4}
 .an-chart rect.b{fill:var(--accent)}.an-chart rect.hit{fill:transparent;cursor:default}.an-chart rect.hit:hover+rect.b,.an-chart g:hover rect.b{opacity:.75}
 .an-axis{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
-.an-chart line{stroke:var(--line);stroke-width:1}.an-chart text{fill:var(--muted);font-size:11px}
+.an-chart line{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.an-chart text{fill:var(--muted);font-size:11px}
 .an-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
 .up{color:var(--ok)}.down{color:var(--bad)}
 @media (max-width:600px){h1{font-size:21px}.card{padding:14px}table.list .hide-s{display:none}.btn{width:100%}.row .btn{flex:1 1 auto}}
@@ -327,12 +328,12 @@ document.getElementById('themebtn').onclick = function () {
 	}
 
 	/* ---------------- Analytics (catholicdoorway.com) ---------------- */
-	function anDays() { var v = 7; try { v = +localStorage.getItem('sp_an_days') || 7; } catch (e) { /* ignore */ } return [1, 7, 30].indexOf(v) > -1 ? v : 7; }
+	function anDays() { var v = 7; try { v = +localStorage.getItem('sp_an_days') || 7; } catch (e) { /* ignore */ } return [1, 7, 30, 90].indexOf(v) > -1 ? v : 7; }
 	function fmt(n) { return Math.round(n || 0).toLocaleString(); }
 	function change(now, before) {
 		if (!before) { return now ? '<span class="d">new this period</span>' : '<span class="d">no change</span>'; }
 		var p = Math.round((now - before) / before * 100);
-		return '<span class="d ' + (p > 0 ? 'up' : p < 0 ? 'down' : '') + '">' + (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p) + '% vs the ' + (anDays() === 1 ? 'day' : anDays() + ' days') + ' before</span>';
+		return '<span class="d ' + (p > 0 ? 'up' : p < 0 ? 'down' : '') + '">' + (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p) + '% vs the period before (' + fmt(before) + ')</span>';
 	}
 	function anRange(a, b) {
 		var o = { month: 'short', day: 'numeric' };
@@ -343,20 +344,49 @@ document.getElementById('themebtn').onclick = function () {
 		var max = rows.reduce(function (m, r) { return Math.max(m, r[key]); }, 0) || 1;
 		return '<div><h2 style="margin-top:16px">' + esc(title) + '</h2>' + (hint ? '<p class="hint" style="margin:-8px 0 8px">' + esc(hint) + '</p>' : '') +
 			(rows.length ? '<table class="an-list"><tbody>' + rows.map(function (r) {
-				return '<tr><td><div class="nm">' + nameFn(r) + '</div><div class="an-bar" style="width:' + Math.max(2, Math.round(r[key] / max * 100)) + '%"></div></td><td class="n">' + fmt(r[key]) + '</td></tr>';
+				return '<tr><td><div class="nm">' + nameFn(r) + '</div><div class="an-bar' + (r.social ? ' soc' : '') + '" style="width:' + Math.max(2, Math.round(r[key] / max * 100)) + '%"></div></td><td class="n">' + fmt(r[key]) + '</td></tr>';
 			}).join('') + '</tbody></table>' : '<p class="empty">Nothing yet.</p>') + '</div>';
 	}
-	function anChart(daily) {
+	function niceMax(n) {
+		if (n <= 5) { return 5; }
+		var p = Math.pow(10, Math.floor(Math.log10(n))), steps = [1, 2, 2.5, 5, 10];
+		for (var i = 0; i < steps.length; i++) { if (steps[i] * p >= n) { return steps[i] * p; } }
+		return 10 * p;
+	}
+	function anChart(daily, key) {
 		if (!daily || daily.length < 2) { return ''; }
-		var W = 700, H = 180, pad = 2, max = daily.reduce(function (m, r) { return Math.max(m, r.views); }, 0) || 1;
-		var bw = (W - 8) / daily.length, g = Math.min(2, bw * 0.2);
+		var W = 700, H = 200, top = 0, max = niceMax(daily.reduce(function (m, r) { return Math.max(m, r[key]); }, 0) || 1);
+		var bw = (W - 8) / daily.length, g = Math.min(10, bw * 0.28);
+		var grid = '', labels = '';
+		for (var k = 0; k <= 5; k++) {
+			var y = H - (H - 4) * k / 5;
+			grid += '<line x1="0" x2="' + W + '" y1="' + y + '" y2="' + y + '"></line>';
+			labels += '<span style="bottom:' + (k * 20) + '%">' + fmt(max * k / 5) + '</span>';
+		}
 		var bars = daily.map(function (r, i) {
-			var h = Math.max(r.views ? 2 : 0, Math.round(r.views / max * (H - pad - 8))), x = 4 + i * bw, y = H - pad - h;
+			var h = r[key] ? Math.max(2, (H - 4) * r[key] / max) : 0, x = 4 + i * bw;
 			var d = new Date(r.name + 'T12:00:00'), lbl = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-			return '<g data-t="' + esc(lbl + ': ' + fmt(r.views) + ' page views' + (r.visits ? ', ' + fmt(r.visits) + ' visits' : '')) + '"><rect class="hit" x="' + x + '" y="0" width="' + bw + '" height="' + (H - pad) + '"></rect><rect class="b" x="' + (x + g / 2) + '" y="' + y + '" width="' + Math.max(1, bw - g) + '" height="' + h + '" rx="' + Math.min(4, (bw - g) / 2) + '"></rect>'  + '</g>';
+			return '<g data-t="' + esc(lbl + ': ' + fmt(r.visits) + ' visits, ' + fmt(r.views) + ' page views') + '"><rect class="hit" x="' + x + '" y="0" width="' + bw + '" height="' + H + '"></rect><rect class="b" x="' + (x + g / 2) + '" y="' + (H - h) + '" width="' + Math.max(1, bw - g) + '" height="' + h + '" rx="' + Math.min(4, (bw - g) / 2) + '"></rect></g>';
 		}).join('');
-		return '<div class="card"><h2>Page views by day</h2><div class="an-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Page views by day, highest ' + fmt(max) + '"><line x1="0" x2="' + W + '" y1="' + (H - pad) + '" y2="' + (H - pad) + '"></line>' + bars + '</svg><div class="an-tip"></div><div class="an-axis"><span>' + esc(postOnShort(daily[0].name)) + '</span>' + (daily.length > 4 ? '<span>' + esc(postOnShort(daily[Math.floor((daily.length - 1) / 2)].name)) + '</span>' : '') + '<span>' + esc(postOnShort(daily[daily.length - 1].name)) + '</span></div></div>' +
-			'<details class="howto"><summary>Show as a table</summary><table class="an-list"><tbody>' + daily.map(function (r) { return '<tr><td>' + esc(postOn(r.name)) + '</td><td class="n">' + fmt(r.views) + ' views</td><td class="n">' + fmt(r.visits) + ' visits</td></tr>'; }).join('') + '</tbody></table></details></div>';
+		var ticks = daily.length <= 10 ? daily.map(function (r) { return r.name; }) : [daily[0].name, daily[Math.floor((daily.length - 1) / 2)].name, daily[daily.length - 1].name];
+		return '<div class="card"><h2>' + (key === 'visits' ? 'Visits per day' : 'Page views per day') + '</h2><div class="an-plot"><div class="an-y">' + labels + '</div><div class="an-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + (key === 'visits' ? 'Visits' : 'Page views') + ' per day">' + grid + bars + '</svg><div class="an-tip"></div><div class="an-axis' + (daily.length <= 10 ? ' even' : '') + '">' + ticks.map(function (t) { return '<span>' + esc(postOnShort(t)) + '</span>'; }).join('') + '</div></div></div>' +
+			'<details class="howto"><summary>Show as a table</summary><table class="an-list"><tbody>' + daily.map(function (r) { return '<tr><td>' + esc(postOn(r.name)) + '</td><td class="n">' + fmt(r.visits) + ' visits</td><td class="n">' + fmt(r.views) + ' views</td></tr>'; }).join('') + '</tbody></table></details></div>';
+	}
+	// Referrers: friendly names, social sites marked, and the site's own pages and direct visits left out.
+	var SOCIAL = /(^|\.)(facebook\.com|fb\.com|instagram\.com|t\.co|x\.com|twitter\.com|tiktok\.com|youtube\.com|pinterest\.[a-z.]+|reddit\.com|linkedin\.com|threads\.net)$/;
+	function refName(h) {
+		var m = { 'm.facebook.com': 'Facebook (mobile)', 'l.facebook.com': 'Facebook (links)', 'lm.facebook.com': 'Facebook (links)', 'www.facebook.com': 'facebook.com', 'l.instagram.com': 'Instagram (links)', 'www.instagram.com': 'instagram.com', 't.co': 'X (Twitter)', 'www.google.com': 'Google', 'www.bing.com': 'Bing', 'duckduckgo.com': 'DuckDuckGo', 'search.yahoo.com': 'Yahoo', 'us.search.yahoo.com': 'Yahoo' };
+		return m[h] || h.replace(/^www\./, '');
+	}
+	function referrers(list) {
+		var out = {};
+		(list || []).forEach(function (r) {
+			var h = (r.name || '').toLowerCase();
+			if (!h || /(^|\.)catholicdoorway\.com$/.test(h)) { return; }
+			var n = refName(h), x = out[n] || (out[n] = { name: n, visits: 0, views: 0, social: SOCIAL.test(h) });
+			x.visits += r.visits; x.views += r.views;
+		});
+		return Object.keys(out).map(function (k) { return out[k]; }).sort(function (a, b) { return b.visits - a.visits; }).slice(0, 12);
 	}
 	function postOnShort(d) { var t = new Date(d + 'T12:00:00'); return isNaN(t) ? d : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 	function country(c) { if (!/^[A-Z]{2}$/.test(c || '')) { return c || 'Unknown'; } try { return new Intl.DisplayNames(undefined, { type: 'region' }).of(c) || c; } catch (e) { return c; } }
@@ -364,7 +394,7 @@ document.getElementById('themebtn').onclick = function () {
 	function pathLink(p) { return '<a href="https://catholicdoorway.com' + esc(p) + '" target="_blank" rel="noopener noreferrer">' + esc(p || '/') + '</a>'; }
 	function viewAnalytics(top, fresh) {
 		var days = anDays();
-		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px"><div class="seg" role="group" aria-label="Time range">' + [[1, 'Today'], [7, '7 days'], [30, '30 days']].map(function (o) { return '<button type="button" data-d="' + o[0] + '" class="' + (o[0] === days ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="btn ghost" id="anr">Refresh</button></div>';
+		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px"><div class="seg" role="group" aria-label="Time range">' + [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']].map(function (o) { return '<button type="button" data-d="' + o[0] + '" class="' + (o[0] === days ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="btn ghost" id="anr">Refresh</button></div>';
 		app.innerHTML = top + head + '<div class="card"><p class="hint">Loading website numbers…</p></div>';
 		function wire() {
 			Array.prototype.forEach.call(app.querySelectorAll('.seg button[data-d]'), function (b) { b.onclick = function () { try { localStorage.setItem('sp_an_days', b.dataset.d); } catch (e) { /* ignore */ } viewAnalytics(top); }; });
@@ -379,18 +409,22 @@ document.getElementById('themebtn').onclick = function () {
 			} else if (v.error) {
 				html += '<div class="msg err"><strong>Visitors:</strong> ' + esc(v.error) + '</div>';
 			} else {
-				var t = v.total, p = v.previous;
+				var t = v.total, p = v.previous, key = v.has_visits ? 'visits' : 'views';
+				var social = (v.referrer || []).filter(function (r) { return r.name && SOCIAL.test(r.name.toLowerCase()); }).reduce(function (n, r) { return n + r[key]; }, 0);
+				var best = (v.page || [])[0];
 				html += '<p class="hint" style="margin:-6px 0 12px">' + esc(anRange(v.from, v.to)) + ' · from Cloudflare Web Analytics' + (d.cached ? ' · updated ' + esc(when(d.made)) : '') + '</p><div class="an-tiles">' +
 					(v.has_visits ? '<div class="an-tile"><div class="k">Visits</div><div class="v">' + fmt(t.visits) + '</div>' + change(t.visits, p.visits) + '</div>' : '') +
 					'<div class="an-tile"><div class="k">Page views</div><div class="v">' + fmt(t.views) + '</div>' + change(t.views, p.views) + '</div>' +
-					(v.has_visits && t.visits ? '<div class="an-tile"><div class="k">Pages per visit</div><div class="v">' + (t.views / t.visits).toFixed(1) + '</div><span class="d">how far people read</span></div>' : '') + '</div>';
-				html += anChart(v.daily);
+					(v.referrer ? '<div class="an-tile"><div class="k">From social media</div><div class="v">' + fmt(social) + '</div><span class="d">' + (t[key] ? Math.round(social / t[key] * 100) : 0) + '% of ' + (key === 'visits' ? 'visits' : 'page views') + '</span></div>' : '') +
+					(best ? '<div class="an-tile"><div class="k">Most-read page</div><div class="v" style="font-size:20px;line-height:1.4;word-break:break-all">' + '<a href="https://catholicdoorway.com' + esc(best.name) + '" target="_blank" rel="noopener noreferrer">' + esc(best.name === '/' ? 'Home page' : best.name) + '</a>' + '</div><span class="d">' + fmt(best[key]) + ' ' + (key === 'visits' ? 'visits' : 'page views') + '</span></div>' : '') + '</div>';
+				html += anChart(v.daily, key);
+				var unit = key === 'visits' ? 'Visits' : 'Page views';
 				html += '<div class="card"><div class="an-grid">' +
-					anList('Top pages', v.page, 'views', function (r) { return pathLink(r.name); }, 'Page views') +
-					anList('Where visitors came from', v.referrer, 'views', function (r) { return esc(r.name || 'Typed in, bookmark or app'); }, 'Page views by the site that sent them') +
-					anList('Countries', v.country, 'views', function (r) { return esc(country(r.name)); }) +
-					anList('Devices', v.device, 'views', function (r) { return esc(r.name ? r.name.charAt(0).toUpperCase() + r.name.slice(1) : 'Unknown'); }) +
-					anList('Browsers', v.browser, 'views', function (r) { return esc(r.name || 'Unknown'); }) +
+					anList('Top pages', v.page, key, function (r) { return pathLink(r.name); }, unit) +
+					anList('Where visitors came from', referrers(v.referrer), key, function (r) { return esc(r.name); }, 'Other websites that sent visitors. Social media sites have lighter bars. People who typed the address or used a bookmark are not listed.') +
+					anList('Countries', v.country, key, function (r) { return esc(country(r.name)); }) +
+					anList('Devices', v.device, key, function (r) { return esc(r.name ? r.name.charAt(0).toUpperCase() + r.name.slice(1) : 'Unknown'); }) +
+					anList('Browsers', v.browser, key, function (r) { return esc(r.name || 'Unknown'); }) +
 					'</div><p class="hint" style="margin-top:14px">Counts browsers that ran the Cloudflare beacon. People with ad blockers are missed, and some bots that run scripts get counted. On a smaller site Cloudflare estimates the lists from a sample, so small numbers come out rounded (100, 200, 1,000). Numbers refresh every 10 minutes.</p>' + (v.daily && v.daily.length ? '' : '<p class="hint">No by-day numbers came back. Fields Cloudflare offers: ' + esc((v.fields || []).join(', ')) + '</p>') + '</div>';
 			}
 			if (s.setup) {
