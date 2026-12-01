@@ -712,7 +712,7 @@ async function ttAccess(env) {
 async function ttRead(env) {
 	const tok = await ttAccess(env);
 	if (!tok) return null;
-	const me = await ttCall(tok.access, 'GET', 'user/info/?fields=display_name,username,follower_count,likes_count,video_count');
+	const me = await ttCall(tok.access, 'GET', 'user/info/?fields=display_name,follower_count,likes_count,video_count');
 	const videos = [];
 	let cursor = 0;
 	let videoError = '';
