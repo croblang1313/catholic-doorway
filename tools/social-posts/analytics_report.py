@@ -243,14 +243,14 @@ def tiles(cells):
 
 def card(dot, title, body, foot=""):
     f = f'<p class="f">{foot}</p>' if foot else ""
-    return f'<tr><td class="cw"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="c"><tr><td class="ci"><h2><span style="color:{dot}">&#9679;</span> {html.escape(title)}</h2>{body}{f}</td></tr></table></td></tr>'
+    return f'<tr><td class="cw"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="c"><tr><td class="ci"><h2 class="h"><span style="color:{dot}">&#9679;</span> {html.escape(title)}</h2>{body}{f}</td></tr></table></td></tr>'
 
 
 def mini_list(title, rows, unit):
     if not rows:
         return ""
     lis = "".join(f'<tr><td class="ln">{html.escape(name)}</td><td class="lv">{n(v)}</td></tr>' for name, v in rows)
-    return f'<div class="lh">{html.escape(title)} <span>({html.escape(unit)})</span></div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="l">{lis}</table>'
+    return f'<div class="lh">{html.escape(title)} <span class="lu">({html.escape(unit)})</span></div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="l">{lis}</table>'
 
 
 def met(src, key, label, data, vs, sub_now=None, lower_better=False):
@@ -363,35 +363,62 @@ def build(kind, start, end, main, ytd=None, ytd_label=""):
     when = f"So far in {end.year}" if kind == "quarterly" else {"weekly": "This week", "monthly": "This month"}[kind]
     glance_txt = f"{when}, " + "; ".join(glance) + "." if glance else "No numbers came back for this period."
 
-    style = f"""body{{margin:0;padding:0;background:{BG}}}
-.w{{background:{BG};font-family:{SANS};color:{INK}}}
-.hd{{background:{NAVY_DEEP};padding:28px 28px 24px;border-radius:14px 14px 0 0}}
-.kick{{font-family:{SANS};font-size:12px;letter-spacing:2.5px;font-weight:700;color:{GOLD_SOFT};text-transform:uppercase}}
-.ttl{{font-family:{SERIF};font-size:34px;line-height:1.15;font-weight:600;color:#ffffff;margin:8px 0 6px}}
-.per{{font-size:16px;color:#d9dfeb}}
-.gl{{padding:18px 4px 6px;font-size:16px;line-height:1.55;color:{INK}}}
-.cw{{padding:10px 0}}
-.c{{background:{SURFACE};border:1px solid {LINE};border-radius:14px}}
-.ci{{padding:20px 18px 14px}}
-h2{{font-family:{SERIF};font-size:24px;font-weight:600;color:{NAVY};margin:0 0 12px}}
-.g{{border-collapse:separate;border-spacing:0}}
-.tc{{padding:5px}}
-.t{{background:{BG_ALT};border:1px solid {LINE};border-radius:12px;padding:12px 12px 10px}}
-.k{{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:{INK_SOFT};font-weight:600}}
-.v{{font-size:26px;line-height:1.2;font-weight:700;color:{NAVY};margin:6px 0 4px}}
-.d{{font-size:13px;line-height:1.35}}
-.f{{font-size:13px;color:{INK_SOFT};margin:10px 5px 2px;line-height:1.45}}
-.lh{{font-size:13px;font-weight:700;color:{GOLD};text-transform:uppercase;letter-spacing:1px;margin:14px 5px 4px}}
-.lh span{{text-transform:none;letter-spacing:0;font-weight:400;color:{INK_SOFT}}}
-.l td{{font-size:14px;padding:5px;border-bottom:1px solid {LINE}}}
-.ln{{color:{INK};word-break:break-all}}
-.lv{{text-align:right;font-weight:600;color:{NAVY};white-space:nowrap}}
-.ft{{font-size:12px;color:{INK_SOFT};text-align:center;padding:14px 8px 26px;line-height:1.5}}
-.ft a{{color:#24407a}}"""
-    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>{style}</style></head><body><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="w" bgcolor="{BG}"><tr><td align="center" style="padding:16px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px"><tr><td class="hd" bgcolor="{NAVY_DEEP}"><div class="kick">Catholic Doorway</div><div class="ttl">{title}</div><div class="per">{html.escape(sub_label)}</div></td></tr><tr><td class="gl"><b>At a glance:</b> {glance_txt}</td></tr>{"".join(blocks)}<tr><td class="ft">From the Analytics tab of <a href="https://social.catholicdoorway.com/#analytics">Social Posts</a>. Days are counted in UTC.</td></tr></table></td></tr></table></body></html>"""
+    css = {
+        "w": f"font-family:{SANS};background:{BG};color:{INK}",
+        "hd": f"font-family:{SANS};background:{NAVY_DEEP};padding:28px 28px 24px;border-radius:14px 14px 0 0",
+        "kick": f"font-size:20px;font-weight:700;color:{GOLD_SOFT};margin:0 0 6px",
+        "ttl": f"font-family:{SERIF};font-size:32px;line-height:1.15;font-weight:600;color:#ffffff;margin:0 0 8px",
+        "per": f"font-size:16px;color:#d9dfeb",
+        "gl": f"font-family:{SANS};padding:18px 4px 6px;font-size:16px;line-height:1.55;color:{INK}",
+        "cw": "padding:10px 0",
+        "c": f"background:{SURFACE};border:1px solid {LINE};border-radius:14px;border-collapse:separate",
+        "ci": f"font-family:{SANS};padding:20px 18px 14px",
+        "h": f"font-family:{SERIF};font-size:24px;line-height:1.2;font-weight:600;color:{NAVY};margin:0 0 12px",
+        "g": "border-collapse:separate;border-spacing:0",
+        "tc": f"font-family:{SANS};padding:5px",
+        "t": f"background:{BG_ALT};border:1px solid {LINE};border-radius:12px;padding:12px 12px 10px",
+        "k": f"font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:{INK_SOFT};font-weight:600",
+        "v": f"font-size:26px;line-height:1.2;font-weight:700;color:{NAVY};margin:6px 0 4px",
+        "d": f"font-size:13px;line-height:1.35",
+        "f": f"font-size:13px;color:{INK_SOFT};margin:10px 5px 2px;line-height:1.45",
+        "lh": f"font-size:13px;font-weight:700;color:{GOLD};text-transform:uppercase;letter-spacing:1px;margin:14px 5px 4px",
+        "lu": f"text-transform:none;letter-spacing:0;font-weight:400;color:{INK_SOFT}",
+        "l": "border-collapse:collapse",
+        "ln": f"font-family:{SANS};font-size:14px;padding:5px;border-bottom:1px solid {LINE};color:{INK};word-break:break-all",
+        "lv": f"font-family:{SANS};font-size:14px;padding:5px;border-bottom:1px solid {LINE};text-align:right;font-weight:600;color:{NAVY};white-space:nowrap",
+        "ft": f"font-family:{SANS};font-size:12px;color:{INK_SOFT};text-align:center;padding:14px 8px 26px;line-height:1.5",
+        "fa": "color:#24407a",
+    }
+    bg = {"w": BG, "hd": NAVY_DEEP, "c": SURFACE}
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:{BG}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="w" bgcolor="{BG}"><tr><td align="center" style="padding:16px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px"><tr><td class="hd" bgcolor="{NAVY_DEEP}"><div class="ttl">Catholic Doorway {title}</div><div class="kick">{html.escape(label + (" (Year to Date)" if kind == "quarterly" else ""))}</div><div class="per">{html.escape(sub_label)}</div></td></tr><tr><td class="gl"><b>At a glance:</b> {glance_txt}</td></tr>{"".join(blocks)}<tr><td class="ft">From the Analytics tab of <a class="fa" href="https://social.catholicdoorway.com/#analytics">Social Posts</a>. Days are counted in UTC.</td></tr></table></td></tr></table></body></html>"""
+    page = inline(page, css, bg)
     subject = f"Catholic Doorway {title} {label}" + (" (Year to Date)" if kind == "quarterly" else "")
     text = f"{subject}\n\n" + html.unescape(glance_txt.replace("<b>", "").replace("</b>", "")) + "\n\nOpen this email in an HTML-capable mail app to see the full report, or see https://social.catholicdoorway.com/#analytics\n"
     return subject, page, text
+
+
+def inline(page, css, bg):
+    """Gmail drops <style> blocks, so every class becomes an inline style (plus bgcolor on tables)."""
+    import re
+
+    def one(m):
+        tag, attrs = m.group(1), m.group(2)
+        cm = re.search(r' class="([a-z]+)"', attrs)
+        if not cm:
+            return m.group(0)
+        name = cm.group(1)
+        attrs = attrs.replace(cm.group(0), "")
+        rule = css.get(name, "")
+        sm = re.search(r' style="([^"]*)"', attrs)
+        if sm:
+            attrs = attrs.replace(sm.group(0), f' style="{rule};{sm.group(1)}"')
+        else:
+            attrs += f' style="{rule}"'
+        if name in bg and "bgcolor=" not in attrs:
+            attrs += f' bgcolor="{bg[name]}"'
+        return f"<{tag}{attrs}>"
+
+    return re.sub(r"<([a-z0-9]+)((?: [^>]*)?)>", one, page)
 
 
 def main():
