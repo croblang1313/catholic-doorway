@@ -112,7 +112,7 @@ async function route(request, env, ctx) {
 		return json({ error: 'Bad request.' }, 400);
 	}
 	const bearerOk = ['/api/media', '/api/drafts', '/api/posts'];
-	if (who.via === 'bearer' && !(bearerOk.includes(path) && method === 'POST') && !(path === '/api/state' && method === 'GET')) {
+	if (who.via === 'bearer' && !(bearerOk.includes(path) && method === 'POST') && !((path === '/api/state' || path === '/api/report') && method === 'GET')) {
 		return json({ error: 'The drafts token can only upload media and create drafts.' }, 403);
 	}
 
@@ -171,6 +171,9 @@ async function route(request, env, ctx) {
 	}
 	if (path === '/api/analytics' && method === 'GET') {
 		return json(await analytics(env, url));
+	}
+	if (path === '/api/report' && method === 'GET') {
+		return json(await report(env, url));
 	}
 	if (path === '/api/settings' && method === 'POST') {
 		return json(await saveSettings(env, await readJson(request)));
@@ -252,6 +255,46 @@ async function analytics(env, url) {
 	]);
 	const out = { days, made: Date.now(), visitors, search, social, tiktok };
 	if (!visitors.error || !search.error) await env.SOCIAL.put(cacheKey, JSON.stringify(out), { expirationTtl: 600 });
+	return out;
+}
+
+// Numbers for one fixed period, for the emailed weekly, monthly and quarterly reports.
+// GET /api/report?from=YYYY-MM-DD&to=YYYY-MM-DD (both days included, UTC) [&pfrom=YYYY-MM-DD]
+// The comparison period runs from pfrom up to the day before from (default: the same length).
+// Signed-in people and the drafts token (read only) can call it. Finished periods are kept in KV.
+async function report(env, url) {
+	const day = (k) => {
+		const v = String(url.searchParams.get(k) || '');
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v + 'T00:00:00Z'))) throw fail('Give ' + k + ' as YYYY-MM-DD.');
+		return Date.parse(v + 'T00:00:00Z');
+	};
+	const start = day('from');
+	const end = day('to') + 86400000;
+	if (end <= start || end - start > 400 * 86400000) throw fail('The period must be 1 to 400 days long.');
+	const pstart = url.searchParams.get('pfrom') ? day('pfrom') : start - (end - start);
+	if (pstart >= start) throw fail('pfrom must be before from.');
+	const W = { start, end, pstart };
+	const cacheKey = 'report:' + isoDay(start) + ':' + isoDay(end - 86400000) + ':' + isoDay(pstart);
+	if (url.searchParams.get('fresh') !== '1') {
+		const hit = await env.SOCIAL.get(cacheKey, 'json');
+		if (hit) return Object.assign(hit, { cached: true });
+	}
+	const days = Math.round((end - start) / 86400000);
+	const P = { start: pstart, end: start, pstart: pstart - (start - pstart) };
+	const safe = (p) => p.catch((e) => ({ error: e.message || String(e) }));
+	const [visitors, search, searchBefore, social, tiktok] = await Promise.all([
+		safe(cfVisitors(env, days, W)),
+		safe(gscSearch(env, days, W)),
+		safe(gscSearch(env, days, P)),
+		safe(metaStats(env, days, W)),
+		safe(ttStats(env, days, W)),
+	]);
+	if (search && !search.error && !search.setup) search.previous = searchBefore && searchBefore.total ? searchBefore.total : null;
+	const out = { from: isoDay(start), to: isoDay(end - 86400000), pfrom: isoDay(pstart), made: Date.now(), visitors, search, social, tiktok };
+	// Google and Meta run about 2 days behind, so a period is kept for good only once it is 3 days old.
+	const done = Date.now() - end > 3 * 86400000;
+	const ok = [visitors, search, social, tiktok].every((x) => x && !x.error);
+	await env.SOCIAL.put(cacheKey, JSON.stringify(out), { expirationTtl: done && ok ? 400 * 86400 : 3600 });
 	return out;
 }
 
@@ -358,7 +401,7 @@ function isoDay(t) {
 	return new Date(t).toISOString().slice(0, 10);
 }
 
-async function cfVisitors(env, days) {
+async function cfVisitors(env, days, W) {
 	if (!env.CF_API_TOKEN) return { setup: true };
 	const account = await cfAccountId(env);
 	const site = await cfSiteTag(env, account);
@@ -371,13 +414,13 @@ async function cfVisitors(env, days) {
 		? '{datetime_geq:"' + new Date(a).toISOString().slice(0, 19) + 'Z",datetime_' + (sc.lt || 'lt') + ':"' + new Date(b).toISOString().slice(0, 19) + 'Z",siteTag:"' + site + '"}'
 		: '{date_geq:"' + isoDay(a) + '",date_' + (sc.lt || 'lt') + ':"' + isoDay(sc.lt === 'leq' ? b - 86400000 : b) + '",siteTag:"' + site + '"}';
 	// "Today" and "7 days" end now; whole UTC days are used when the data set only has dates.
-	const end = sc.time === 'datetime' ? now : Date.parse(isoDay(now)) + 86400000;
-	const F = win(end - span, end);
-	const P = win(end - 2 * span, end - span);
+	const end = W ? W.end : sc.time === 'datetime' ? now : Date.parse(isoDay(now)) + 86400000;
+	const F = W ? win(W.start, W.end) : win(end - span, end);
+	const P = W ? win(W.pstart, W.start) : win(end - 2 * span, end - span);
 	const m = 'count' + (sc.visits ? ' sum{visits}' : '');
 	const d = sc.dims;
 	let q = 'tot:' + RUM + '(limit:1,filter:' + F + '){' + m + '} prev:' + RUM + '(limit:1,filter:' + P + '){' + m + '}';
-	if (d.date && days > 1) q += ' days:' + RUM + '(limit:' + (d.date === 'datetimeHour' ? days * 24 + 48 : 100) + ',filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
+	if (d.date && days > 1 && days <= 92) q += ' days:' + RUM + '(limit:' + (d.date === 'datetimeHour' ? days * 24 + 48 : 100) + ',filter:' + F + ',orderBy:[' + d.date + '_ASC]){' + m + ' dimensions{' + d.date + '}}';
 	for (const k of ['page', 'referrer', 'country', 'device', 'browser']) {
 		if (d[k]) q += ' ' + k + ':' + RUM + '(limit:' + (k === 'referrer' ? 30 : k === 'page' ? 15 : 10) + ',filter:' + F + ',orderBy:[' + (sc.visits ? 'sum_visits_DESC' : 'count_DESC') + ']){' + m + ' dimensions{' + d[k] + '}}';
 	}
@@ -386,7 +429,7 @@ async function cfVisitors(env, days) {
 	const num = (r) => ({ views: (r && r.count) || 0, visits: (r && r.sum && r.sum.visits) || 0 });
 	const rows = (list, dim) => (list || []).map((r) => Object.assign({ name: String((r.dimensions || {})[dim] || '') }, num(r)));
 	const out = {
-		from: end - span,
+		from: W ? W.start : end - span,
 		to: end,
 		total: num((a.tot || [])[0]),
 		previous: num((a.prev || [])[0]),
@@ -417,7 +460,7 @@ async function googleToken(sa) {
 	return d.access_token;
 }
 
-async function gscSearch(env, days) {
+async function gscSearch(env, days, W) {
 	if (!env.GSC_SERVICE_ACCOUNT) return { setup: true };
 	let sa;
 	try { sa = JSON.parse(env.GSC_SERVICE_ACCOUNT); } catch (e) { throw new Error('GSC_SERVICE_ACCOUNT is not the JSON key file. Paste the whole file as the secret.'); }
@@ -427,8 +470,8 @@ async function gscSearch(env, days) {
 	// Google's numbers run about 2 days behind, so the window ends 2 days ago (at least 7 days long).
 	const len = Math.max(days, 7);
 	const end = Date.now() - 2 * 86400000;
-	const startDate = isoDay(end - (len - 1) * 86400000);
-	const endDate = isoDay(end);
+	const startDate = W ? isoDay(W.start) : isoDay(end - (len - 1) * 86400000);
+	const endDate = W ? isoDay(W.end - 86400000) : isoDay(end);
 	const ask = async (dimensions, rowLimit) => {
 		const r = await fetch('https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(site) + '/searchAnalytics/query', {
 			method: 'POST',
@@ -468,12 +511,12 @@ function spans(from, to, maxDays) {
 	return out;
 }
 
-async function metaStats(env, days) {
+async function metaStats(env, days, W) {
 	const s = await getSettings(env);
 	if (!s.meta_token || !s.meta_page_id) return { setup: true };
-	const end = Math.floor(Date.now() / 1000);
-	const start = end - days * 86400;
-	const prev = start - days * 86400;
+	const end = W ? Math.floor(W.end / 1000) : Math.floor(Date.now() / 1000);
+	const start = W ? Math.floor(W.start / 1000) : end - days * 86400;
+	const prev = W ? Math.floor(W.pstart / 1000) : start - days * 86400;
 	const [fb, ig] = await Promise.all([
 		fbStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })),
 		s.meta_ig_id ? igStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })) : null,
@@ -754,20 +797,24 @@ async function ttSnapshot(env, force) {
 	return out;
 }
 
-async function ttStats(env, days) {
+async function ttStats(env, days, W) {
 	if (!env.TIKTOK_CLIENT_KEY || !env.TIKTOK_CLIENT_SECRET) return { setup: true };
 	const r = await ttRead(env);
 	if (!r) return { connect: true };
 	const snaps = await ttSnapshot(env, false);
-	const end = Date.now();
-	const start = end - days * 86400000;
+	const end = W ? W.end : Date.now();
+	const start = W ? W.start : end - days * 86400000;
+	const pstart = W ? W.pstart : start - days * 86400000;
 	const startDay = dayKey(start);
-	const last = snaps[snaps.length - 1];
+	// For a report, the period ends with the snapshot taken on the morning after its last day.
+	const last = W ? snaps.filter((x) => x.day <= dayKey(end)).pop() : snaps[snaps.length - 1];
 	// The snapshot taken on or just before the first day of the period.
 	const base = snaps.filter((x) => x.day <= startDay).pop();
 	const gain = (k) => (base && last && base[k] !== null && base[k] !== undefined && last[k] !== null && last[k] !== undefined ? last[k] - base[k] : null);
-	const inPeriod = r.videos.filter((v) => v.create_time * 1000 >= start);
-	const prevPeriod = r.videos.filter((v) => v.create_time * 1000 >= start - days * 86400000 && v.create_time * 1000 < start);
+	const inPeriod = r.videos.filter((v) => v.create_time * 1000 >= start && v.create_time * 1000 < end);
+	const prevPeriod = r.videos.filter((v) => v.create_time * 1000 >= pstart && v.create_time * 1000 < start);
+	const pbase = snaps.filter((x) => x.day <= dayKey(pstart)).pop();
+	const pgain = (k) => (pbase && base && pbase.day < base.day && pbase[k] != null && base[k] != null ? base[k] - pbase[k] : null);
 	inPeriod.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
 	return {
 		name: r.tok.name || r.user.display_name || '',
@@ -776,6 +823,7 @@ async function ttStats(env, days) {
 		views: gain('views'),
 		follows: gain('followers'),
 		likes: gain('likes'),
+		before: { views: pgain('views'), follows: pgain('followers'), likes: pgain('likes') },
 		posted: inPeriod.length,
 		posted_before: prevPeriod.length,
 		posted_views: inPeriod.reduce((n, v) => n + (v.view_count || 0), 0),

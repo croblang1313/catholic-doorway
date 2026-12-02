@@ -60,3 +60,12 @@ The Worker reads the Web Analytics field names from the GraphQL schema (cached a
   (by a daily Cron Trigger on the Worker if one is set, otherwise on the first Analytics visit of the
   day); gains count from the first snapshot.
 
+
+## Analytics periods and report emails
+
+- The Analytics tab has a **Show** list: Today / last 7, 30, 90 days, the last weeks (Monday to Sunday),
+  this month so far, past months, and year to date. Fixed periods come from `GET /api/report?from=&to=[&pfrom=]`
+  (UTC days, both ends included), compared with the period before. Finished periods are kept in KV for 400 days.
+- `/api/report` also accepts the drafts token (read only), so `analytics_report.py weekly|monthly|quarterly`
+  can build the emailed report (`report.html`, `report.txt`, `subject.txt`). It sends nothing itself.
+  Quarterly = the last quarter plus year-to-date totals, added up month by month.

@@ -330,6 +330,55 @@ document.getElementById('themebtn').onclick = function () {
 
 	/* ---------------- Analytics (catholicdoorway.com) ---------------- */
 	function anDays() { var v = 7; try { v = +localStorage.getItem('sp_an_days') || 7; } catch (e) { /* ignore */ } return [1, 7, 30, 90].indexOf(v) > -1 ? v : 7; }
+	// Fixed periods for the "Show" list: weeks (Monday to Sunday), months and the year so far, as UTC days.
+	var AN_START = '2026-11-17'; // Nothing to count before the site went live (Nov 17, 2026).
+	function ymd(d) { return d.toISOString().slice(0, 10); }
+	function utcDay(s) { return new Date(s + 'T00:00:00Z'); }
+	function addDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+	function dLabel(s, year) { return utcDay(s).toLocaleDateString(undefined, year ? { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+	function anOptions() {
+		var today = utcDay(ymd(new Date())), groups = [];
+		groups.push(['Recent', [['d1', 'Today'], ['d7', 'Last 7 days'], ['d30', 'Last 30 days'], ['d90', 'Last 90 days']]]);
+		var weeks = [], sun = addDays(today, -((today.getUTCDay() + 6) % 7) - 1);
+		for (var i = 0; i < 8 && ymd(sun) >= AN_START; i++) {
+			var mon = addDays(sun, -6), a = ymd(mon), b = ymd(sun);
+			weeks.push(['r:' + a + ':' + b + ':' + ymd(addDays(mon, -7)) + ':week', (i ? '' : 'Last week: ') + dLabel(a) + ' to ' + dLabel(b, true)]);
+			sun = addDays(sun, -7);
+		}
+		if (weeks.length) { groups.push(['Weeks (Monday to Sunday)', weeks]); }
+		var months = [], first = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+		var mname = function (d, year) { return d.toLocaleDateString(undefined, year ? { month: 'long', year: 'numeric', timeZone: 'UTC' } : { month: 'long', timeZone: 'UTC' }); };
+		months.push(['r:' + ymd(first) + ':' + ymd(today) + '::month', 'This month so far (' + mname(first) + ')']);
+		for (var j = 0; j < 12; j++) {
+			var prev = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1));
+			if (ymd(addDays(first, -1)) < AN_START) { break; }
+			var pp = new Date(Date.UTC(prev.getUTCFullYear(), prev.getUTCMonth() - 1, 1));
+			months.push(['r:' + ymd(prev) + ':' + ymd(addDays(first, -1)) + ':' + ymd(pp) + ':month', mname(prev, true)]);
+			first = prev;
+		}
+		groups.push(['Months', months]);
+		var jan = ymd(today).slice(0, 4) + '-01-01';
+		groups.push(['Year', [['r:' + (jan < AN_START ? AN_START : jan) + ':' + ymd(today) + '::year', 'Year to date (' + jan.slice(0, 4) + ')']]]);
+		return groups;
+	}
+	function anSel() {
+		var v = '';
+		try { v = localStorage.getItem('sp_an_range') || ''; } catch (e) { /* ignore */ }
+		if (!v) { v = 'd' + anDays(); }
+		var all = []; anOptions().forEach(function (g) { all = all.concat(g[1]); });
+		return all.filter(function (o) { return o[0] === v; })[0] || all.filter(function (o) { return o[0] === 'd7'; })[0];
+	}
+	function anUrl(sel, fresh) {
+		var f = fresh ? '&fresh=1' : '';
+		if (sel[0].charAt(0) === 'd') { return '/api/analytics?days=' + sel[0].slice(1) + f; }
+		var p = sel[0].split(':');
+		return '/api/report?from=' + p[1] + '&to=' + p[2] + (p[3] ? '&pfrom=' + p[3] : '') + f;
+	}
+	function anNote(sel) {
+		if (sel[0].charAt(0) === 'd') { return ''; }
+		var p = sel[0].split(':'), vs = { week: 'the week before', month: p[3] ? 'the month before' : 'the same number of days before', year: 'the same number of days before' }[p[4]];
+		return '<p class="hint" style="margin:-6px 0 14px">Numbers for <strong>' + esc(dLabel(p[1], true)) + ' to ' + esc(dLabel(p[2], true)) + '</strong> (UTC days), compared with ' + vs + '. They are not real time: Google, Facebook and Instagram can be up to 2 days behind, and TikTok counts from its daily snapshots.</p>';
+	}
 	function fmt(n) { return Math.round(n || 0).toLocaleString(); }
 	function change(now, before) {
 		if (!before) { return now ? '<span class="d">new this period</span>' : '<span class="d">no change</span>'; }
@@ -338,6 +387,7 @@ document.getElementById('themebtn').onclick = function () {
 	}
 	function anRange(a, b) {
 		var o = { month: 'short', day: 'numeric' };
+		o.timeZone = 'UTC';
 		return new Date(a).toLocaleDateString(undefined, o) + ' to ' + new Date(b - 1).toLocaleDateString(undefined, o);
 	}
 	function anList(title, rows, key, nameFn, hint) {
@@ -469,16 +519,17 @@ document.getElementById('themebtn').onclick = function () {
 	function viewAnalytics(top, fresh) {
 		var ttm = new URLSearchParams(location.search).get('tt');
 		if (ttm) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* ignore */ } top += ttm === 'ok' ? '<div class="msg ok">TikTok is connected.</div>' : '<div class="msg err">TikTok: ' + esc(ttm) + '</div>'; fresh = true; }
-		var days = anDays();
-		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px"><div class="seg" role="group" aria-label="Time range">' + [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']].map(function (o) { return '<button type="button" data-d="' + o[0] + '" class="' + (o[0] === days ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><button type="button" class="btn ghost" id="anr">Refresh</button></div>';
+		var sel = anSel(), days = sel[0];
+		var head = '<div class="row" style="justify-content:space-between;margin:0 0 16px;gap:10px;flex-wrap:wrap"><label class="row" style="gap:10px;margin:0;align-items:center"><strong>Show</strong> <select id="anp" aria-label="Time range" style="min-height:44px;max-width:100%">' + anOptions().map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === days ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label><button type="button" class="btn ghost" id="anr">Refresh</button></div>' + anNote(sel);
 		app.innerHTML = top + head + '<div class="card"><p class="hint">Loading website numbers…</p></div>';
 		function wire() {
-			Array.prototype.forEach.call(app.querySelectorAll('.seg button[data-d]'), function (b) { b.onclick = function () { try { localStorage.setItem('sp_an_days', b.dataset.d); } catch (e) { /* ignore */ } viewAnalytics(top); }; });
+			var ps = document.getElementById('anp');
+			if (ps) { ps.onchange = function () { try { localStorage.setItem('sp_an_range', ps.value); } catch (e) { /* ignore */ } viewAnalytics(top); }; }
 			var r = document.getElementById('anr'); if (r) { r.onclick = function () { viewAnalytics(top, true); }; }
 		}
 		wire();
-		api('GET', '/api/analytics?days=' + days + (fresh ? '&fresh=1' : '')).then(function (d) {
-			if (location.hash !== '#analytics' || anDays() !== days) { return; }
+		api('GET', anUrl(sel, fresh)).then(function (d) {
+			if (location.hash !== '#analytics' || anSel()[0] !== days) { return; }
 			var v = d.visitors || {}, s = d.search || {}, html = top + head;
 			if (v.setup) {
 				html += '<div class="card"><h2>Connect Cloudflare Web Analytics</h2><p>Add a secret named <code>CF_API_TOKEN</code> to this Worker: a Cloudflare API token with <strong>Account Analytics: Read</strong> and <strong>Account Settings: Read</strong>. Then come back to this tab.</p></div>';
@@ -510,8 +561,8 @@ document.getElementById('themebtn').onclick = function () {
 			} else {
 				var g = s.total;
 				html += '<div class="card"><h2>Google searches</h2><p class="hint" style="margin-top:-6px">' + esc(postOn(s.from)) + ' to ' + esc(postOn(s.to)) + ' · Google runs about 2 days behind</p><div class="an-tiles" style="margin-top:12px">' +
-					'<div class="an-tile"><div class="k">Clicks from Google</div><div class="v">' + fmt(g.clicks) + '</div></div>' +
-					'<div class="an-tile"><div class="k">Times shown in results</div><div class="v">' + fmt(g.impressions) + '</div></div>' +
+					'<div class="an-tile"><div class="k">Clicks from Google</div><div class="v">' + fmt(g.clicks) + '</div>' + (s.previous ? change(g.clicks, s.previous.clicks) : '') + '</div>' +
+					'<div class="an-tile"><div class="k">Times shown in results</div><div class="v">' + fmt(g.impressions) + '</div>' + (s.previous ? change(g.impressions, s.previous.impressions) : '') + '</div>' +
 					'<div class="an-tile"><div class="k">Average position</div><div class="v">' + (g.position ? g.position.toFixed(1) : '–') + '</div><span class="d">1 is the top result</span></div></div>' +
 					'</div><div class="an-grid">' + anList('What people searched', s.queries, 'impressions', function (r) { return esc(r.name) + clicksTag(r.clicks); }, 'Times shown in results') +
 					anList('Pages found on Google', s.pages, 'impressions', function (r) { return pathLink(r.name.replace(/^https?:\/\/[^/]+/, '')) + clicksTag(r.clicks); }, 'Times shown in results') + '</div>';
