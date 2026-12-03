@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-25",
+ "updated": "2026-12-03",
  "source": "Wikidata (CC0)",
  "dioceses": [
   {
@@ -139,6 +139,31 @@
    "founded": 1982,
    "short": "Byzantine Catholic Eparchy of Phoenix",
    "slug": "byzantine-catholic-eparchy-of-phoenix"
+  },
+  {
+   "qid": "Q869028",
+   "name": "Diocese of Gallup",
+   "types": [
+    "Diocese of the Catholic Church",
+    "suffragan diocese"
+   ],
+   "states": [
+    "Arizona",
+    "New Mexico"
+   ],
+   "city": "Gallup",
+   "website": "https://dioceseofgallup.org/",
+   "cathedral": "Sacred Heart Cathedral",
+   "ch": "gall",
+   "gc": "gall2",
+   "bishop": "James S. Wall",
+   "bishop_since": "2009-02-05",
+   "lon": -108.736,
+   "lat": 35.5253,
+   "members": 65700,
+   "founded": 1939,
+   "short": "Diocese of Gallup",
+   "slug": "diocese-of-gallup"
   },
   {
    "qid": "Q874158",
@@ -2771,30 +2796,6 @@
    "slug": "archdiocese-of-santa-fe"
   },
   {
-   "qid": "Q869028",
-   "name": "Diocese of Gallup",
-   "types": [
-    "Diocese of the Catholic Church",
-    "suffragan diocese"
-   ],
-   "states": [
-    "New Mexico"
-   ],
-   "city": "Gallup",
-   "website": "https://dioceseofgallup.org/",
-   "cathedral": "Sacred Heart Cathedral",
-   "ch": "gall",
-   "gc": "gall2",
-   "bishop": "James S. Wall",
-   "bishop_since": "2009-02-05",
-   "lon": -108.736,
-   "lat": 35.5253,
-   "members": 65700,
-   "founded": 1939,
-   "short": "Diocese of Gallup",
-   "slug": "diocese-of-gallup"
-  },
-  {
    "qid": "Q871071",
    "name": "Diocese of Las Cruces",
    "types": [
@@ -3987,13 +3988,13 @@
    ],
    "city": "Houston",
    "website": "https://www.archgh.org/",
-   "cathedral": "St. Mary Cathedral Basilica",
+   "cathedral": "Co-Cathedral of the Sacred Heart",
    "ch": "galv",
    "gc": "galv0",
    "bishop": "Joe S. Vasquez",
    "bishop_since": "2025-01-20",
-   "lon": -94.7905,
-   "lat": 29.3041,
+   "lon": -95.3685,
+   "lat": 29.7494,
    "members": 1804100,
    "founded": 1847,
    "short": "Archdiocese of Galveston–Houston",
@@ -4008,6 +4009,7 @@
    "states": [
     "Texas"
    ],
+   "city": "San Antonio",
    "website": "http://www.archsa.org/",
    "cathedral": "Cathedral of San Fernando",
    "ch": "snan",
@@ -4715,130 +4717,6 @@
   }
  ],
  "holy_by_state": {
-  "Louisiana": [
-   {
-    "qid": "Q75940",
-    "name": "Francis Xavier Seelos",
-    "rank": 3,
-    "born": 1819,
-    "died": 1867
-   },
-   {
-    "qid": "Q5716083",
-    "name": "Henriette DeLille",
-    "rank": 2,
-    "born": 1813,
-    "died": 1862
-   }
-  ],
-  "Hawaii": [
-   {
-    "qid": "Q232785",
-    "name": "Father Damien",
-    "rank": 4,
-    "born": 1840,
-    "died": 1889
-   },
-   {
-    "qid": "Q76680",
-    "name": "Marianne Cope",
-    "rank": 4,
-    "born": 1838,
-    "died": 1918
-   }
-  ],
-  "Illinois": [
-   {
-    "qid": "Q238983",
-    "name": "Frances Xavier Cabrini",
-    "rank": 4,
-    "born": 1850,
-    "died": 1917
-   },
-   {
-    "qid": "Q954398",
-    "name": "Fulton J. Sheen",
-    "rank": 3,
-    "born": 1895,
-    "died": 1979
-   },
-   {
-    "qid": "Q2841266",
-    "name": "Augustine Tolton",
-    "rank": 2,
-    "born": 1854,
-    "died": 1897
-   },
-   {
-    "qid": "Q18031468",
-    "name": "Mary Theresa Dudzik",
-    "rank": 2,
-    "born": 1860,
-    "died": 1918
-   }
-  ],
-  "Maryland": [
-   {
-    "qid": "Q312348",
-    "name": "Thurgood Marshall",
-    "rank": 4,
-    "born": 1908,
-    "died": 1993
-   },
-   {
-    "qid": "Q6779421",
-    "name": "Mary Elizabeth Lange",
-    "rank": 2,
-    "born": 1784,
-    "died": 1882
-   }
-  ],
-  "Pennsylvania": [
-   {
-    "qid": "Q558256",
-    "name": "John Neumann",
-    "rank": 4,
-    "born": 1811,
-    "died": 1860
-   },
-   {
-    "qid": "Q254227",
-    "name": "Katharine Drexel",
-    "rank": 4,
-    "born": 1858,
-    "died": 1955
-   },
-   {
-    "qid": "Q5171155",
-    "name": "Cornelia Connelly",
-    "rank": 2,
-    "born": 1809,
-    "died": 1879
-   },
-   {
-    "qid": "Q704917",
-    "name": "Demetrius Augustine Gallitzin",
-    "rank": 1,
-    "born": 1770,
-    "died": 1840
-   },
-   {
-    "qid": "Q9283759",
-    "name": "John Hardon",
-    "rank": 1,
-    "born": 1914,
-    "died": 2000
-   }
-  ],
-  "Montana": [
-   {
-    "qid": "Q436655",
-    "name": "Black Elk",
-    "rank": 1,
-    "born": 1863,
-    "died": 1950
-   }
-  ],
   "New York": [
    {
     "qid": "Q588832",
@@ -4939,6 +4817,91 @@
     "died": 1888
    }
   ],
+  "Maryland": [
+   {
+    "qid": "Q312348",
+    "name": "Thurgood Marshall",
+    "rank": 4,
+    "born": 1908,
+    "died": 1993
+   },
+   {
+    "qid": "Q6779421",
+    "name": "Mary Elizabeth Lange",
+    "rank": 2,
+    "born": 1784,
+    "died": 1882
+   }
+  ],
+  "Louisiana": [
+   {
+    "qid": "Q75940",
+    "name": "Francis Xavier Seelos",
+    "rank": 3,
+    "born": 1819,
+    "died": 1867
+   },
+   {
+    "qid": "Q5716083",
+    "name": "Henriette DeLille",
+    "rank": 2,
+    "born": 1813,
+    "died": 1862
+   }
+  ],
+  "Hawaii": [
+   {
+    "qid": "Q232785",
+    "name": "Father Damien",
+    "rank": 4,
+    "born": 1840,
+    "died": 1889
+   },
+   {
+    "qid": "Q76680",
+    "name": "Marianne Cope",
+    "rank": 4,
+    "born": 1838,
+    "died": 1918
+   }
+  ],
+  "Pennsylvania": [
+   {
+    "qid": "Q558256",
+    "name": "John Neumann",
+    "rank": 4,
+    "born": 1811,
+    "died": 1860
+   },
+   {
+    "qid": "Q254227",
+    "name": "Katharine Drexel",
+    "rank": 4,
+    "born": 1858,
+    "died": 1955
+   },
+   {
+    "qid": "Q5171155",
+    "name": "Cornelia Connelly",
+    "rank": 2,
+    "born": 1809,
+    "died": 1879
+   },
+   {
+    "qid": "Q704917",
+    "name": "Demetrius Augustine Gallitzin",
+    "rank": 1,
+    "born": 1770,
+    "died": 1840
+   },
+   {
+    "qid": "Q9283759",
+    "name": "John Hardon",
+    "rank": 1,
+    "born": 1914,
+    "died": 2000
+   }
+  ],
   "Missouri": [
    {
     "qid": "Q268064",
@@ -4969,6 +4932,63 @@
     "died": 1926
    }
   ],
+  "Indiana": [
+   {
+    "qid": "Q434579",
+    "name": "Théodore Guérin",
+    "rank": 4,
+    "born": 1798,
+    "died": 1856
+   }
+  ],
+  "Nebraska": [
+   {
+    "qid": "Q436655",
+    "name": "Black Elk",
+    "rank": 1,
+    "born": 1863,
+    "died": 1950
+   }
+  ],
+  "Illinois": [
+   {
+    "qid": "Q238983",
+    "name": "Frances Xavier Cabrini",
+    "rank": 4,
+    "born": 1850,
+    "died": 1917
+   },
+   {
+    "qid": "Q954398",
+    "name": "Fulton J. Sheen",
+    "rank": 3,
+    "born": 1895,
+    "died": 1979
+   },
+   {
+    "qid": "Q2841266",
+    "name": "Augustine Tolton",
+    "rank": 2,
+    "born": 1854,
+    "died": 1897
+   },
+   {
+    "qid": "Q18031468",
+    "name": "Mary Theresa Dudzik",
+    "rank": 2,
+    "born": 1860,
+    "died": 1918
+   }
+  ],
+  "Montana": [
+   {
+    "qid": "Q436655",
+    "name": "Black Elk",
+    "rank": 1,
+    "born": 1863,
+    "died": 1950
+   }
+  ],
   "California": [
    {
     "qid": "Q522107",
@@ -4990,6 +5010,40 @@
     "rank": 2,
     "born": 1909,
     "died": 1992
+   }
+  ],
+  "Oklahoma": [
+   {
+    "qid": "Q2377024",
+    "name": "Stanley Rother",
+    "rank": 3,
+    "born": 1935,
+    "died": 1981
+   }
+  ],
+  "Connecticut": [
+   {
+    "qid": "Q2664799",
+    "name": "Michael J. McGivney",
+    "rank": 3,
+    "born": 1852,
+    "died": 1890
+   }
+  ],
+  "Ohio": [
+   {
+    "qid": "Q2943912",
+    "name": "Celestina Bottego",
+    "rank": 2,
+    "born": 1895,
+    "died": 1980
+   },
+   {
+    "qid": "Q465318",
+    "name": "Dorothy Stang",
+    "rank": 1,
+    "born": 1931,
+    "died": 2005
    }
   ],
   "Michigan": [
@@ -5022,67 +5076,6 @@
     "died": 2000
    }
   ],
-  "Indiana": [
-   {
-    "qid": "Q434579",
-    "name": "Théodore Guérin",
-    "rank": 4,
-    "born": 1798,
-    "died": 1856
-   }
-  ],
-  "Nebraska": [
-   {
-    "qid": "Q436655",
-    "name": "Black Elk",
-    "rank": 1,
-    "born": 1863,
-    "died": 1950
-   }
-  ],
-  "Ohio": [
-   {
-    "qid": "Q2943912",
-    "name": "Celestina Bottego",
-    "rank": 2,
-    "born": 1895,
-    "died": 1980
-   },
-   {
-    "qid": "Q465318",
-    "name": "Dorothy Stang",
-    "rank": 1,
-    "born": 1931,
-    "died": 2005
-   }
-  ],
-  "Kansas": [
-   {
-    "qid": "Q989327",
-    "name": "Emil Kapaun",
-    "rank": 2,
-    "born": 1916,
-    "died": 1951
-   }
-  ],
-  "Oklahoma": [
-   {
-    "qid": "Q2377024",
-    "name": "Stanley Rother",
-    "rank": 3,
-    "born": 1935,
-    "died": 1981
-   }
-  ],
-  "Connecticut": [
-   {
-    "qid": "Q2664799",
-    "name": "Michael J. McGivney",
-    "rank": 3,
-    "born": 1852,
-    "died": 1890
-   }
-  ],
   "Wisconsin": [
    {
     "qid": "Q3048557",
@@ -5113,6 +5106,15 @@
     "died": 1896
    }
   ],
+  "Iowa": [
+   {
+    "qid": "Q5408329",
+    "name": "Eugenio Sanz-Orozco Mortera",
+    "rank": 3,
+    "born": 1880,
+    "died": 1936
+   }
+  ],
   "New Jersey": [
    {
     "qid": "Q7702128",
@@ -5129,29 +5131,22 @@
     "died": 1926
    }
   ],
-  "Massachusetts": [
+  "Kansas": [
    {
-    "qid": "Q6917390",
-    "name": "Mother Mary Alphonsa",
+    "qid": "Q989327",
+    "name": "Emil Kapaun",
     "rank": 2,
-    "born": 1851,
-    "died": 1926
-   },
-   {
-    "qid": "Q6285708",
-    "name": "Joseph Muzquiz",
-    "rank": 1,
-    "born": 1912,
-    "died": 1983
+    "born": 1916,
+    "died": 1951
    }
   ],
-  "Iowa": [
+  "District of Columbia": [
    {
-    "qid": "Q5408329",
-    "name": "Eugenio Sanz-Orozco Mortera",
-    "rank": 3,
-    "born": 1880,
-    "died": 1936
+    "qid": "Q4734720",
+    "name": "Aloysius Schwartz",
+    "rank": 2,
+    "born": 1930,
+    "died": 1992
    }
   ],
   "New Mexico": [
@@ -5170,15 +5165,6 @@
     "died": 1991
    }
   ],
-  "District of Columbia": [
-   {
-    "qid": "Q4734720",
-    "name": "Aloysius Schwartz",
-    "rank": 2,
-    "born": 1930,
-    "died": 1992
-   }
-  ],
   "Colorado": [
    {
     "qid": "Q51664373",
@@ -5186,6 +5172,22 @@
     "rank": 2,
     "born": 1833,
     "died": 1918
+   }
+  ],
+  "Massachusetts": [
+   {
+    "qid": "Q6917390",
+    "name": "Mother Mary Alphonsa",
+    "rank": 2,
+    "born": 1851,
+    "died": 1926
+   },
+   {
+    "qid": "Q6285708",
+    "name": "Joseph Muzquiz",
+    "rank": 1,
+    "born": 1912,
+    "died": 1983
    }
   ]
  }
