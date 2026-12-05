@@ -8,6 +8,12 @@ It sends nothing: whoever runs it sends report.html as the HTML body of an email
   python3 analytics_report.py weekly     # last full week, Monday to Sunday
   python3 analytics_report.py monthly    # last full calendar month
   python3 analytics_report.py quarterly  # last full quarter, with year-to-date totals
+  python3 analytics_report.py combined   # all three in ONE email (on-demand runs); same look as the singles
+
+Always send report.html exactly as written here. Never hand-write the email HTML: Gmail drops
+<div> backgrounds and <style> blocks, so a hand-made header loses its navy banner and the light
+title text becomes unreadable (happened 2026-12-04).
+If the last full quarter ended before launch, quarterly reports this quarter so far (or force it with --qtd).
 
 Options:
   --today YYYY-MM-DD   pretend today is this date (America/Chicago)
@@ -421,28 +427,76 @@ def inline(page, css, bg):
     return re.sub(r"<([a-z0-9]+)((?: [^>]*)?)>", one, page)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["weekly", "monthly", "quarterly"])
-    ap.add_argument("--today")
-    ap.add_argument("--out", default="report-out")
-    ap.add_argument("--base", default="https://social.catholicdoorway.com")
-    a = ap.parse_args()
-    today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(ZoneInfo("America/Chicago")).date()
-    start, end, pstart = periods(a.kind, today)
-    tok = token()
-    main_rep = numbers(fetch(a.base, tok, start, end, pstart))
+def make(kind, today, base, tok, qtd=False):
+    """Build one report. qtd: quarterly covers the current quarter up to yesterday (for on-demand runs
+    when the last full quarter ended before launch)."""
+    start, end, pstart = periods(kind, today)
+    if kind == "quarterly" and (qtd or end < LAUNCH):
+        start = quarter_start(today)
+        end = today - dt.timedelta(days=1)
+        pstart = quarter_start(start - dt.timedelta(days=1))
+    main_rep = numbers(fetch(base, tok, start, end, pstart))
     ytd, ytd_label = None, ""
-    if a.kind == "quarterly":
+    if kind == "quarterly":
         # Year to date = the months of the year added up, each asked for the way the monthly
         # report asks (so they come from the saved copies once Cloudflare no longer keeps the days).
         parts, m = [], max(dt.date(end.year, 1, 1), LAUNCH)
         while m <= end:
-            parts.append(numbers(fetch(a.base, tok, m, month_end(m), prev_month(m))))
+            parts.append(numbers(fetch(base, tok, m, min(month_end(m), end), prev_month(m))))
             m = month_end(m) + dt.timedelta(days=1)
         ytd = add_up(parts)
         ytd_label = f"year to date since {fmt_day(max(dt.date(end.year, 1, 1), LAUNCH))}"
-    subject, page, text = build(a.kind, start, end, main_rep, ytd, ytd_label)
+        if end < quarter_end(start):
+            global period_label
+            orig = period_label
+            period_label = lambda k, s, e: orig(k, s, e) + (" so far" if k == "quarterly" else "")
+            try:
+                return build(kind, start, end, main_rep, ytd, ytd_label)
+            finally:
+                period_label = orig
+    return build(kind, start, end, main_rep, ytd, ytd_label)
+
+
+def quarter_end(d):
+    return month_end(dt.date(d.year, quarter_start(d).month + 2, 1))
+
+
+def combine(reports, today):
+    """One email holding several reports, built from the same template pieces as the single reports
+    (dark table-cell banner with bgcolor, At a glance line, cards), so Gmail shows it the same way.
+    Never hand-write email HTML with div backgrounds: Gmail drops them and the light header text vanishes."""
+    import re
+    names = {"weekly": "Weekly", "monthly": "Monthly", "quarterly": "Quarterly"}
+    rows, texts = [], []
+    for kind, (subject, page, text) in reports:
+        a = page.index("<b>At a glance:</b>")
+        a = page.rindex("<tr>", 0, a)
+        b = page.rindex('<tr><td style="font-family:' + SANS + ';font-size:12px')
+        label = re.search(r'margin:0 0 6px">([^<]*)</div>', page).group(1)
+        rows.append(f'<tr><td bgcolor="{NAVY}" style="font-family:{SANS};background:{NAVY};padding:14px 20px;border-radius:12px;margin-top:18px"><div style="font-size:18px;font-weight:700;color:{GOLD_SOFT}">{names[kind]}: {label}</div></td></tr>' + page[a:b])
+        texts.append(text.split("\n\nOpen this email")[0])
+    title = "Catholic Doorway Analytics Reports"
+    when = f"{today.strftime('%A')}, {fmt_day(today)}"
+    page = f"""<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:{BG}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{BG}" style="font-family:{SANS};background:{BG};color:{INK}"><tr><td align="center" style="padding:16px 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px"><tr><td bgcolor="{NAVY_DEEP}" style="font-family:{SANS};background:{NAVY_DEEP};padding:28px 28px 24px;border-radius:14px 14px 0 0"><div style="font-family:{SERIF};font-size:32px;line-height:1.15;font-weight:600;color:#ffffff;margin:0 0 8px">{title}</div><div style="font-size:20px;font-weight:700;color:{GOLD_SOFT};margin:0 0 6px">{" , ".join(names[k] for k, _ in reports).replace(" , ", ", ")}</div><div style="font-size:16px;color:#d9dfeb">{html.escape(when)}</div></td></tr><tr><td style="padding:8px 0"></td></tr>{"<tr><td style='padding:10px 0'></td></tr>".join(rows)}<tr><td style="font-family:{SANS};font-size:12px;color:{INK_SOFT};text-align:center;padding:14px 8px 26px;line-height:1.5">From the Analytics tab of <a href="https://social.catholicdoorway.com/#analytics" style="color:#24407a">Social Posts</a>. Days are counted in UTC.</td></tr></table></td></tr></table></body></html>"""
+    subject = f"{title}: " + ", ".join(names[k] for k, _ in reports) + f" ({fmt_day(today)})"
+    text = subject + "\n\n" + "\n\n".join(texts) + "\n\nOpen this email in an HTML-capable mail app to see the full reports, or see https://social.catholicdoorway.com/#analytics\n"
+    return subject, page, text
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("kind", choices=["weekly", "monthly", "quarterly", "combined"])
+    ap.add_argument("--today")
+    ap.add_argument("--out", default="report-out")
+    ap.add_argument("--base", default="https://social.catholicdoorway.com")
+    ap.add_argument("--qtd", action="store_true", help="quarterly: current quarter to date")
+    a = ap.parse_args()
+    today = dt.date.fromisoformat(a.today) if a.today else dt.datetime.now(ZoneInfo("America/Chicago")).date()
+    tok = token()
+    if a.kind == "combined":
+        subject, page, text = combine([(k, make(k, today, a.base, tok, a.qtd)) for k in ("weekly", "monthly", "quarterly")], today)
+    else:
+        subject, page, text = make(a.kind, today, a.base, tok, a.qtd)
     os.makedirs(a.out, exist_ok=True)
     for name, body in (("subject.txt", subject), ("report.html", page), ("report.txt", text)):
         with open(os.path.join(a.out, name), "w") as fh:
