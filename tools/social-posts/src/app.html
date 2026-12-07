@@ -238,6 +238,7 @@ document.getElementById('themebtn').onclick = function () {
 				document.getElementById('who').innerHTML = '<a href="https://catholicdoorway.com/my-links-fd50805aa3" target="_blank" rel="noopener noreferrer" style="color:#fff">My sites</a> · ' + esc(S.who) + ' · <button type="button" id="so">Sign out</button>';
 				document.getElementById('so').onclick = function () { api('POST', '/api/logout', {}).then(function () { showLogin(); }); };
 				render();
+				refreshArtCount();
 				return d;
 			});
 		}).catch(function (e) { app.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; });
@@ -247,7 +248,7 @@ document.getElementById('themebtn').onclick = function () {
 	function render() {
 		var h = location.hash.replace(/^#/, '') || 'new';
 		var todo = S.posts.filter(function (p) { return p.status !== 'sent'; }).length;
-		var tabs = [['new', 'New post'], ['todo', 'To do' + (todo ? ' (' + todo + ')' : '')], ['articles', 'Articles'], ['analytics', 'Analytics'], ['history', 'History'], ['settings', 'Settings']];
+		var tabs = [['new', 'New post'], ['todo', 'To do' + (todo ? ' (' + todo + ')' : '')], ['articles', artTab()], ['analytics', 'Analytics'], ['history', 'History'], ['settings', 'Settings']];
 		var top = '<h1>Social Posts</h1>' + takeFlash();
 		if (S.settings.test_mode) {
 			top += '<div class="banner test"><strong>Test mode is on.</strong> Nothing will be posted. Approving shows exactly what would have been sent. Turn it off under <a href="#settings">Settings</a> when you are ready.</div>';
@@ -296,6 +297,18 @@ document.getElementById('themebtn').onclick = function () {
 	}
 
 	/* ---------------- Articles (This Week in the Church) ---------------- */
+	// Count of articles waiting for approval, shown on the Articles tab like the To do count.
+	function artTab() { return 'Articles' + (S.artWaiting ? ' (' + S.artWaiting + ')' : ''); }
+	function setArtCount(n) {
+		S.artWaiting = n;
+		var t = document.querySelector('.tabs a[href="#articles"]');
+		if (t) { t.textContent = artTab(); }
+	}
+	function refreshArtCount() {
+		api('GET', '/api/articles').then(function (d) {
+			setArtCount((d.articles || []).filter(function (a) { return a.status !== 'published'; }).length);
+		}).catch(function () { /* the tab just shows no count */ });
+	}
 	function viewArticles(top) {
 		app.innerHTML = top + '<div class="card"><h2>This Week in the Church</h2><p class="hint">Loading articles…</p></div>';
 		api('GET', '/api/articles').then(function (d) {
@@ -313,6 +326,7 @@ document.getElementById('themebtn').onclick = function () {
 			app.innerHTML = top + '<div class="card"><h2>Waiting on you (' + drafts.length + ')</h2><p class="hint" style="margin-bottom:12px">Read the preview, then publish. It goes live on catholicdoorway.com/this-week right away, and you can unpublish it any time. Publish the article before approving the social post that links to it.</p>' +
 				(drafts.map(item).join('') || '<p class="empty">Nothing waiting. A new article comes every Monday.</p>') + '</div>' +
 				'<div class="card"><h2>Published (' + live.length + ')</h2>' + (live.map(item).join('') || '<p class="empty">None yet.</p>') + '</div>';
+			setArtCount(drafts.length);
 			Array.prototype.forEach.call(app.querySelectorAll('[data-act]'), function (b) {
 				b.onclick = function () {
 					var act = b.getAttribute('data-act');
