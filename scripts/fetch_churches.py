@@ -41,22 +41,37 @@ DENOMS = re.compile(
     r"syro_malabar|syro-malankara|syriac_catholic|coptic_catholic|ethiopian_catholic)$")
 
 
+class ShortDownload(Exception):
+    pass
+
+
 def fetch(url, dest=None):
+    """Download url (to dest if given), retrying on errors.
+
+    Geofabrik sometimes drops the connection mid-file without an error, so a
+    file download is checked against Content-Length and retried if short;
+    otherwise a cut-off .pbf reaches osmium and fails there (December 2026).
+    """
     last = None
-    for attempt in range(4):
+    for attempt in range(5):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=600) as r:
                 if dest is None:
                     return r.read()
+                want = int(r.headers.get("Content-Length") or 0)
+                got = 0
                 with open(dest, "wb") as f:
                     while chunk := r.read(1 << 20):
                         f.write(chunk)
+                        got += len(chunk)
+                if want and got != want:
+                    raise ShortDownload(f"got {got} of {want} bytes")
                 return dest
         except Exception as e:  # noqa: BLE001
             last = e
-            print(f"  {url} failed ({e}); retrying", file=sys.stderr)
-            time.sleep(20 * (attempt + 1))
+            print(f"  {url} failed ({e}); retrying", file=sys.stderr, flush=True)
+            time.sleep(30 * (attempt + 1))
     raise RuntimeError(f"{url}: {last}")
 
 
@@ -154,11 +169,20 @@ class Churches(osmium.SimpleHandler):
 def churches_in(region, url, tmp):
     """Download one extract, keep its places of worship, return the Catholic ones."""
     work = Path(tmp) / region.replace("/", "_")
-    work.mkdir()
+    work.mkdir(parents=True, exist_ok=True)
     raw, small = work / "region.osm.pbf", work / "pow.osm.pbf"
-    fetch(url, raw)
-    subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", str(small), str(raw),
-                    "nwr/amenity=place_of_worship"], check=True, capture_output=True)
+    for attempt in range(3):
+        fetch(url, raw)
+        res = subprocess.run(["osmium", "tags-filter", "--overwrite", "-o", str(small), str(raw),
+                              "nwr/amenity=place_of_worship"], capture_output=True, text=True)
+        if res.returncode == 0:
+            break
+        # Usually a cut-off download that still looked complete; fetch it again.
+        err = (res.stderr or res.stdout).strip().splitlines()[-1:] or ["no output"]
+        print(f"  {region}: osmium failed ({err[0]}); downloading again", file=sys.stderr, flush=True)
+        time.sleep(60 * (attempt + 1))
+    else:
+        raise RuntimeError(f"osmium tags-filter failed 3 times: {err[0]}")
     raw.unlink()
     h = Churches()
     h.apply_file(str(small), locations=True)
@@ -166,28 +190,49 @@ def churches_in(region, url, tmp):
     return h.found
 
 
+def add(found, cells, seen):
+    n = 0
+    for c in found:
+        key = (c[7], c[8])  # state extracts overlap at borders
+        if key in seen:
+            continue
+        seen.add(key)
+        cells.setdefault(f"{math.floor(c[0])}_{math.floor(c[1])}", []).append(c)
+        n += 1
+    return n
+
+
 def main():
     cells, seen, failed = {}, set(), []
-    # Geofabrik serves each download slowly, so fetch a few states at once.
-    with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=4) as pool:
-        jobs = {pool.submit(churches_in, region, url, tmp): region for region, url in us_extracts()}
-        for job in as_completed(jobs):
-            region = jobs[job]
-            try:
-                found = job.result()
-            except Exception as e:  # noqa: BLE001
-                print(f"{region}: failed ({e})", file=sys.stderr, flush=True)
-                failed.append(region)
-                continue
-            n = 0
-            for c in found:
-                key = (c[7], c[8])  # state extracts overlap at borders
-                if key in seen:
+    extracts = dict(us_extracts())
+    with tempfile.TemporaryDirectory() as tmp:
+        # Geofabrik serves each download slowly, so fetch a few states at once.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            jobs = {pool.submit(churches_in, region, url, tmp): region for region, url in extracts.items()}
+            for job in as_completed(jobs):
+                region = jobs[job]
+                try:
+                    found = job.result()
+                except Exception as e:  # noqa: BLE001
+                    print(f"{region}: failed ({e})", file=sys.stderr, flush=True)
+                    failed.append(region)
                     continue
-                seen.add(key)
-                cells.setdefault(f"{math.floor(c[0])}_{math.floor(c[1])}", []).append(c)
-                n += 1
-            print(f"{region}: {n} churches", flush=True)
+                print(f"{region}: {add(found, cells, seen)} churches", flush=True)
+
+        # Geofabrik drops connections in bursts when busy, which can fail several
+        # states at once; try those again one at a time after a pause.
+        if failed:
+            print(f"Retrying {len(failed)} failed states one at a time.", flush=True)
+            time.sleep(120)
+            retry, failed = failed, []
+            for region in retry:
+                try:
+                    found = churches_in(region, extracts[region], Path(tmp) / "retry")
+                except Exception as e:  # noqa: BLE001
+                    print(f"{region}: failed again ({e})", file=sys.stderr, flush=True)
+                    failed.append(region)
+                    continue
+                print(f"{region}: {add(found, cells, seen)} churches (retry)", flush=True)
 
     if len(failed) > 5 or len(seen) < 5000:
         sys.exit(f"Too many failures ({failed}) or too few churches ({len(seen)}); keeping old data.")
