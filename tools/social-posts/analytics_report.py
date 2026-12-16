@@ -57,7 +57,8 @@ def token():
 
 
 def fetch(base, tok, start, end, pstart):
-    q = urllib.parse.urlencode({"from": start.isoformat(), "to": end.isoformat(), "pfrom": pstart.isoformat()})
+    # lean=1: skip the per-post lists the email never shows (keeps the Worker under its 50-request cap).
+    q = urllib.parse.urlencode({"from": start.isoformat(), "to": end.isoformat(), "pfrom": pstart.isoformat(), "lean": "1"})
     req = urllib.request.Request(base.rstrip("/") + "/api/report?" + q, headers={"Authorization": "Bearer " + tok, "User-Agent": UA, "Accept": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:

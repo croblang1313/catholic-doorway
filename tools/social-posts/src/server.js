@@ -273,8 +273,11 @@ async function report(env, url) {
 	if (end <= start || end - start > 400 * 86400000) throw fail('The period must be 1 to 400 days long.');
 	const pstart = url.searchParams.get('pfrom') ? day('pfrom') : start - (end - start);
 	if (pstart >= start) throw fail('pfrom must be before from.');
-	const W = { start, end, pstart };
-	const cacheKey = 'report:' + isoDay(start) + ':' + isoDay(end - 86400000) + ':' + isoDay(pstart);
+	// lean=1 (the emailed reports) skips the per-post lists, which the emails don't show. Cloudflare's free plan
+	// allows 50 outside requests per call, and every post costs one or two, so busy weeks ran out (Dec 16, 2026).
+	const lean = url.searchParams.get('lean') === '1';
+	const W = { start, end, pstart, lean };
+	const cacheKey = 'report:' + isoDay(start) + ':' + isoDay(end - 86400000) + ':' + isoDay(pstart) + (lean ? ':lean' : '');
 	if (url.searchParams.get('fresh') !== '1') {
 		const hit = await env.SOCIAL.get(cacheKey, 'json');
 		if (hit) return Object.assign(hit, { cached: true });
@@ -285,7 +288,7 @@ async function report(env, url) {
 	const [visitors, search, searchBefore, social, tiktok] = await Promise.all([
 		safe(cfVisitors(env, days, W)),
 		safe(gscSearch(env, days, W)),
-		safe(gscSearch(env, days, P)),
+		safe(gscSearch(env, days, P, true)),
 		safe(metaStats(env, days, W)),
 		safe(ttStats(env, days, W)),
 	]);
@@ -352,7 +355,7 @@ async function cfSiteTag(env, account) {
 }
 
 // Reads the field names of the Web Analytics dataset from the API itself, so a renamed field
-// drops one breakdown instead of breaking the tab. Kept for a week.
+// drops one breakdown instead of breaking the tab. Kept for 30 days (rebuilding it takes about 8 requests).
 async function rumSchema(env) {
 	const saved = await env.SOCIAL.get('cf_rum_schema_v2', 'json');
 	if (saved) return saved;
@@ -380,7 +383,7 @@ async function rumSchema(env) {
 	const out = { dims: {}, visits: (sums.fields || []).some((f) => f.name === 'visits'), time: fnames.includes('datetime_geq') ? 'datetime' : 'date', lt: fnames.includes('datetime_lt') || fnames.includes('date_lt') ? 'lt' : 'leq', siteTag: fnames.includes('siteTag') };
 	for (const [k, names] of Object.entries(RUM_DIMS)) out.dims[k] = names.find((n) => have.includes(n)) || '';
 	out.all = have;
-	await env.SOCIAL.put('cf_rum_schema_v2', JSON.stringify(out), { expirationTtl: 7 * 86400 });
+	await env.SOCIAL.put('cf_rum_schema_v2', JSON.stringify(out), { expirationTtl: 30 * 86400 });
 	return out;
 }
 
@@ -448,7 +451,19 @@ function pemToDer(pem) {
 	return Uint8Array.from(b, (c) => c.charCodeAt(0)).buffer;
 }
 
-async function googleToken(sa) {
+// One token serves every Search Console call for about an hour, so it is kept per Worker instance
+// (the promise is shared, so two calls at once still ask Google only once).
+let gToken = null;
+function googleToken(sa) {
+	const now = Math.floor(Date.now() / 1000);
+	if (gToken && gToken.email === sa.client_email && gToken.exp - now > 300) return gToken.token;
+	const token = newGoogleToken(sa);
+	gToken = { email: sa.client_email, token, exp: now + 3300 };
+	token.catch(() => { gToken = null; });
+	return token;
+}
+
+async function newGoogleToken(sa) {
 	const now = Math.floor(Date.now() / 1000);
 	const enc = (o) => b64url(new TextEncoder().encode(JSON.stringify(o)));
 	const unsigned = enc({ alg: 'RS256', typ: 'JWT' }) + '.' + enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/webmasters.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
@@ -460,7 +475,7 @@ async function googleToken(sa) {
 	return d.access_token;
 }
 
-async function gscSearch(env, days, W) {
+async function gscSearch(env, days, W, totalsOnly) {
 	if (!env.GSC_SERVICE_ACCOUNT) return { setup: true };
 	let sa;
 	try { sa = JSON.parse(env.GSC_SERVICE_ACCOUNT); } catch (e) { throw new Error('GSC_SERVICE_ACCOUNT is not the JSON key file. Paste the whole file as the secret.'); }
@@ -482,6 +497,10 @@ async function gscSearch(env, days, W) {
 		if (!r.ok) throw new Error('Search Console: ' + ((d.error && d.error.message) || r.status) + (r.status === 403 ? ' Add ' + sa.client_email + ' as a user on the Search Console property.' : ''));
 		return (d.rows || []).map((x) => ({ name: (x.keys || [])[0] || '', clicks: x.clicks || 0, impressions: x.impressions || 0, ctr: x.ctr || 0, position: x.position || 0 }));
 	};
+	if (totalsOnly) {
+		const tot = await ask([], 1);
+		return { from: startDate, to: endDate, total: tot[0] || { clicks: 0, impressions: 0, ctr: 0, position: 0 }, queries: [], pages: [] };
+	}
 	const [tot, queries, pages] = await Promise.all([ask([], 1), ask(['query'], 100), ask(['page'], 100)]);
 	// The same page can come back as www/non-www or http/https; add those together by path.
 	const merged = new Map();
@@ -518,47 +537,59 @@ async function metaStats(env, days, W) {
 	const start = W ? Math.floor(W.start / 1000) : end - days * 86400;
 	const prev = W ? Math.floor(W.pstart / 1000) : start - days * 86400;
 	const [fb, ig] = await Promise.all([
-		fbStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })),
-		s.meta_ig_id ? igStats(s, prev, start, end).catch((e) => ({ error: e.message || String(e) })) : null,
+		fbStats(s, prev, start, end, W && W.lean).catch((e) => ({ error: e.message || String(e) })),
+		s.meta_ig_id ? igStats(s, prev, start, end, W && W.lean).catch((e) => ({ error: e.message || String(e) })) : null,
 	]);
 	return { page: s.meta_page, ig_user: s.meta_ig_user, from: start * 1000, to: end * 1000, fb, ig };
 }
 
+// At most this many posts per network get their own views call (newest first), to stay under the request cap.
+const POST_DETAIL = 8;
+
 const FB_METRICS = ['page_media_view', 'page_total_media_view_unique', 'page_post_engagements', 'page_video_views', 'page_daily_follows_unique', 'page_daily_unfollows_unique'];
 
-async function fbStats(s, prev, start, end) {
+async function fbStats(s, prev, start, end, lean) {
 	const page = s.meta_page_id;
 	const now = {}, before = {}, missing = [];
+	const got = new Set();
 	let refused = '';
-	// One call per metric, so a metric Meta has retired doesn't sink the rest.
-	await Promise.all(
-		FB_METRICS.map(async (m) => {
-			let got = false;
-			for (const [a, b] of spans(prev, end, 90)) {
-				let res;
+	const add = (res) => {
+		for (const row of res.data || []) {
+			const m = row.name;
+			for (const v of row.values || []) {
+				const t = Date.parse(v.end_time) / 1000;
+				const n = typeof v.value === 'number' ? v.value : 0;
+				got.add(m);
+				if (t > start) now[m] = (now[m] || 0) + n;
+				else if (t > prev) before[m] = (before[m] || 0) + n;
+			}
+		}
+	};
+	// All metrics in one call per date range; if Meta refuses that (say a metric was retired),
+	// fall back to one call per metric so the others still show.
+	for (const [a, b] of spans(prev, end, 90)) {
+		try {
+			add(await graph(s, 'GET', page + '/insights', { metric: FB_METRICS.join(','), period: 'day', since: a, until: b }));
+			continue;
+		} catch (e) {
+			if (/refused permission/.test(e.message)) refused = e.message;
+		}
+		await Promise.all(
+			FB_METRICS.map(async (m) => {
 				try {
-					res = await graph(s, 'GET', page + '/insights', { metric: m, period: 'day', since: a, until: b });
+					add(await graph(s, 'GET', page + '/insights', { metric: m, period: 'day', since: a, until: b }));
 				} catch (e) {
 					if (/refused permission/.test(e.message)) refused = e.message;
-					continue;
 				}
-				for (const row of res.data || []) {
-					for (const v of row.values || []) {
-						const t = Date.parse(v.end_time) / 1000;
-						const n = typeof v.value === 'number' ? v.value : 0;
-						got = true;
-						if (t > start) now[m] = (now[m] || 0) + n;
-						else if (t > prev) before[m] = (before[m] || 0) + n;
-					}
-				}
-			}
-			if (!got) missing.push(m);
-		})
-	);
+			})
+		);
+	}
+	for (const m of FB_METRICS) if (!got.has(m)) missing.push(m);
 	if (refused && missing.length === FB_METRICS.length) throw new Error(refused);
 	const info = await graph(s, 'GET', page, { fields: 'followers_count,fan_count' }).catch(() => ({}));
 	let posts = [];
 	let postsError = '';
+	if (lean) return { now, before, missing, followers: info.followers_count ?? info.fan_count ?? null, posted: null, posts: [], posts_error: '' };
 	try {
 		const q = { since: start, until: end, limit: 50 };
 		// Try the Page's posts, then its published posts, then its feed; with and without reaction counts
@@ -582,16 +613,18 @@ async function fbStats(s, prev, start, end) {
 		}
 		if (!res.data.length) postsError = 'Facebook listed no posts for these dates (' + tried.join('; ') + ').';
 		posts = await Promise.all(
-			(res.data || []).slice(0, 25).map(async (p) => {
+			(res.data || []).slice(0, 25).map(async (p, i) => {
 				let views = null;
 				let insReactions = 0;
-				for (const metric of ['post_media_view', 'post_reactions_by_type_total']) {
+				// Only the newest posts get a views call (both metrics in one request).
+				if (i < POST_DETAIL) {
 					try {
-						const ins = await graph(s, 'GET', p.id + '/insights', { metric });
-						const row = (ins.data || [])[0];
-						const v = row && row.values && row.values[0] ? row.values[0].value : null;
-						if (metric === 'post_media_view') views = v === null ? null : Number(v) || 0;
-						else if (v && typeof v === 'object') insReactions = Object.values(v).reduce((n, x) => n + (Number(x) || 0), 0);
+						const ins = await graph(s, 'GET', p.id + '/insights', { metric: 'post_media_view,post_reactions_by_type_total' });
+						for (const row of ins.data || []) {
+							const v = row.values && row.values[0] ? row.values[0].value : null;
+							if (row.name === 'post_media_view') views = v === null ? null : Number(v) || 0;
+							else if (row.name === 'post_reactions_by_type_total' && v && typeof v === 'object') insReactions = Object.values(v).reduce((n, x) => n + (Number(x) || 0), 0);
+						}
 					} catch (e) {
 						/* leave it out */
 					}
@@ -628,18 +661,38 @@ async function igTotal(s, metric, a, b, extra) {
 	return got ? sum : null;
 }
 
-async function igStats(s, prev, start, end) {
+// Several plain total_value metrics in one call per date range: { metric: number|null }.
+async function igTotals(s, metrics, a, b) {
+	const sum = {};
+	for (const [x, y] of spans(a, b, 30)) {
+		const res = await graph(s, 'GET', s.meta_ig_id + '/insights', { metric: metrics.join(','), period: 'day', metric_type: 'total_value', since: x, until: y });
+		for (const row of res.data || []) {
+			if (!row.total_value) continue;
+			sum[row.name] = (sum[row.name] || 0) + (Number(row.total_value.value) || 0);
+		}
+	}
+	const out = {};
+	for (const m of metrics) out[m] = m in sum ? sum[m] : null;
+	return out;
+}
+
+async function igStats(s, prev, start, end, lean) {
 	const ig = s.meta_ig_id;
 	const pair = async (m, extra) => {
 		const [n, b] = await Promise.all([igTotal(s, m, start, end, extra).catch((e) => e), igTotal(s, m, prev, start, extra).catch(() => null)]);
 		return n instanceof Error ? { err: n.message, now: null, before: b } : { now: n, before: b };
 	};
-	const [views, reach, engaged, inter, follows] = await Promise.all([pair('views'), pair('reach'), pair('accounts_engaged'), pair('total_interactions'), pair('follows_and_unfollows', { breakdown: 'follow_type' })]);
+	const IG_METRICS = ['views', 'reach', 'accounts_engaged', 'total_interactions'];
+	// One call per period for the four totals; one call per metric only if Meta refuses the combined call.
+	const combined = await Promise.all([igTotals(s, IG_METRICS, start, end), igTotals(s, IG_METRICS, prev, start).catch(() => null)]).catch(() => null);
+	const one = (m) => (combined ? Promise.resolve({ now: combined[0][m], before: combined[1] ? combined[1][m] : null }) : pair(m));
+	const [views, reach, engaged, inter, follows] = await Promise.all([one('views'), one('reach'), one('accounts_engaged'), one('total_interactions'), pair('follows_and_unfollows', { breakdown: 'follow_type' })]);
 	const all = [views, reach, engaged, inter];
 	const perm = all.find((x) => x.err && /refused permission/.test(x.err));
 	if (perm && all.every((x) => x.err)) throw new Error(perm.err);
 	const info = await graph(s, 'GET', ig, { fields: 'followers_count,username' }).catch(() => ({}));
 	let media = [];
+	if (lean) return { views, reach, engaged, interactions: inter, follows: follows.now && typeof follows.now === 'object' ? follows.now.FOLLOWER || 0 : null, unfollows: follows.now && typeof follows.now === 'object' ? follows.now.NON_FOLLOWER || 0 : null, followers: info.followers_count ?? null, posted: null, post_views: null, post_interactions: null, posts: [], posts_error: '' };
 	try {
 		const res = await graph(s, 'GET', ig + '/media', { fields: 'id,caption,media_product_type,media_type,timestamp,permalink,thumbnail_url,media_url,like_count,comments_count', limit: 50 });
 		media = (res.data || []).filter((m) => {
@@ -647,9 +700,9 @@ async function igStats(s, prev, start, end) {
 			return t >= start && t <= end;
 		});
 		media = await Promise.all(
-			media.slice(0, 25).map(async (m) => {
+			media.slice(0, 25).map(async (m, i) => {
 				const out = { text: String(m.caption || '').slice(0, 160), at: Date.parse(m.timestamp), link: m.permalink || '', pic: m.thumbnail_url || (m.media_type === 'VIDEO' ? '' : m.media_url) || '', kind: m.media_product_type === 'REELS' ? 'Reel' : 'Post', views: null, interactions: (m.like_count || 0) + (m.comments_count || 0) };
-				try {
+				if (i < POST_DETAIL) try {
 					const ins = await graph(s, 'GET', m.id + '/insights', { metric: 'views,total_interactions' });
 					for (const row of ins.data || []) {
 						const v = row.total_value ? row.total_value.value : row.values && row.values[0] ? row.values[0].value : null;
