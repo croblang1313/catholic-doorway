@@ -7,6 +7,13 @@ This is Social Posts 1.0.0 trimmed for Catholic Doorway: only Facebook, Instagra
 gold accent, links to catholicdoorway.com, and an optional `post_on` date (YYYY-MM-DD) on drafts,
 shown as "planned for ..." in the list.
 
+Since 1.6.0 each post's date can be changed by hand: a "Post on" date box on every To do row and a
+"Posting date" card on the post page (`POST /api/posts/<id>/date` with `{"post_on":"YYYY-MM-DD"}`,
+signed-in session only, any status except posted). Only that post moves; the rest of the week stays.
+The weekly scripts don't read dates back: `send_drafts.py` only creates drafts once per week folder
+(`sent.txt`), so a date moved in Social Posts is never reset or re-sent. `plan.json` keeps the
+original date, which only matters for picking the next video's look.
+
 It is a separate Worker from the website. Nothing in `site/` uses it.
 
 - Edit `src/server.js` / `src/app.html`, then `cd src && python3 build.py` to rebuild `worker.js`.

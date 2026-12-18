@@ -74,6 +74,8 @@ table.list a{font-weight:600}
 .coach .score.sc-hi small,.coach .score.sc-lo small{color:rgba(255,255,255,.85)}.coach .score.sc-mid small{color:#4a3f00}
 tr.day td{background:#f3ead6;color:#5b4413;font-weight:700;font-size:14px;letter-spacing:.04em;text-transform:uppercase;padding:8px 12px}
 .pill.failed{background:#fdecea;color:var(--bad)}
+.pdate{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);min-height:40px;font-size:15px}
+.mvd{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .pill.todo,.pill.processing{background:#e8efff;color:var(--accent)}
 .pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
 .pv{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0}
@@ -288,12 +290,26 @@ document.getElementById('themebtn').onclick = function () {
 					html += '<tr class="day"><td colspan="4">' + (lastDay ? esc(postOn(lastDay)) : 'No date set') + '</td></tr>';
 				}
 				var t = p.caption.length > 70 ? p.caption.slice(0, 70) + '…' : p.caption;
-				html += '<tr><td><a href="#post/' + esc(p.id) + '">' + esc(t) + '</a><div class="hint">' + (p.kind === 'video' ? '<strong>' + esc(p.platforms.map(label).join(', ')) + ' video</strong>' : '<strong>' + esc(p.platforms.map(label).join(', ')) + '</strong> · ' + p.media.length + ' photo' + (p.media.length > 1 ? 's' : '')) + ' · by ' + esc(p.author) + (p.post_on ? ' · <strong>post on ' + esc(postOn(p.post_on)) + '</strong>' : '') + (p.coach && p.coach.score !== null && p.coach.score !== undefined ? ' · ' + scoreTag(p.coach.score) : '') + '</div></td>' +
+				html += '<tr><td><a href="#post/' + esc(p.id) + '">' + esc(t) + '</a><div class="hint">' + (p.kind === 'video' ? '<strong>' + esc(p.platforms.map(label).join(', ')) + ' video</strong>' : '<strong>' + esc(p.platforms.map(label).join(', ')) + '</strong> · ' + p.media.length + ' photo' + (p.media.length > 1 ? 's' : '')) + ' · by ' + esc(p.author) + (p.post_on ? ' · <strong>post on ' + esc(postOn(p.post_on)) + '</strong>' : '') + (p.coach && p.coach.score !== null && p.coach.score !== undefined ? ' · ' + scoreTag(p.coach.score) : '') + '</div>' + (which === 'todo' ? '<div class="mvd"><label for="pd-' + esc(p.id) + '">Post on</label><input type="date" class="pdate" id="pd-' + esc(p.id) + '" data-id="' + esc(p.id) + '" value="' + esc(p.post_on || '') + '" aria-label="Change the posting date"></div>' : '') + '</td>' +
 					'<td class="hide-s">' + p.platforms.map(label).map(esc).join(', ') + '</td><td>' + statusPill(p.status) + '</td><td class="hide-s">' + esc(when(p.sent_at || p.created)) + '</td></tr>';
 			});
 			html += '</tbody></table>';
 		}
 		app.innerHTML = html + '</div>';
+		Array.prototype.forEach.call(app.querySelectorAll('input.pdate'), wireDate);
+	}
+	// Change one post's date from the To do list or the post page. Only that post moves.
+	function wireDate(inp) {
+		inp.onchange = function () {
+			var id = inp.dataset.id, p = S.posts.filter(function (x) { return x.id === id; })[0];
+			if (inp.disabled || !p || inp.value === (p.post_on || '')) { return; }
+			inp.disabled = true;
+			api('POST', '/api/posts/' + id + '/date', { post_on: inp.value }).then(function (np) {
+				replacePost(np);
+				flash('ok', np.post_on ? 'Moved to ' + postOn(np.post_on) + '.' : 'Date cleared.');
+				render();
+			}).catch(function (e) { inp.disabled = false; inp.value = p.post_on || ''; alert(e.message); });
+		};
 	}
 
 	/* ---------------- Articles (This Week in the Church) ---------------- */
@@ -759,6 +775,9 @@ document.getElementById('themebtn').onclick = function () {
 		} else {
 			html += resultsHtml(p);
 		}
+		if (p.status !== 'sent') {
+			html += '<div class="card"><h2>Posting date</h2><div class="mvd" style="margin:0"><label for="pd-' + esc(p.id) + '">Post on</label><input type="date" class="pdate" id="pd-' + esc(p.id) + '" data-id="' + esc(p.id) + '" value="' + esc(p.post_on || '') + '"></div><p class="hint">Changes the day for this post only. It saves as soon as you pick a date, and the To do list moves it to that day.</p></div>';
+		}
 		if (p.coach) { html += coachHtml(p); }
 		html += '<h2>Preview</h2><div class="pv-grid">' + p.platforms.map(function (pl) { return previewCard(p, pl); }).join('') + '</div>';
 		if (p.status !== 'draft') { html += '<div class="row" style="margin-top:16px"><button class="btn danger" id="del">Remove from this list</button></div>'; }
@@ -779,6 +798,7 @@ document.getElementById('themebtn').onclick = function () {
 		var del = document.getElementById('del');
 		if (del) { del.onclick = function () { if (!confirm(p.status === 'draft' ? 'Delete this draft?' : 'Remove this post and its files from this list? It stays on the social sites.')) { return; } api('DELETE', '/api/posts/' + p.id).then(function () { S.posts = S.posts.filter(function (x) { return x.id !== p.id; }); flash('ok', 'Deleted.'); location.hash = 'todo'; }).catch(function (e) { alert(e.message); }); }; }
 		Array.prototype.forEach.call(app.querySelectorAll('.phone'), wirePhone);
+		Array.prototype.forEach.call(app.querySelectorAll('input.pdate'), wireDate);
 		Array.prototype.forEach.call(app.querySelectorAll('.use-alt'), function (b) {
 			b.onclick = function () {
 				var i = Number(b.dataset.i), c = p.coach, alt = c.alternates[i];

@@ -5,6 +5,8 @@ Usage: python3 send_drafts.py plan.json [--dry-run]
 
 A real send refuses to run if sent.txt is in the plan's folder, and writes
 sent.txt as each draft is created, so a week is never sent twice.
+Christopher can move any draft to another day in Social Posts (To do > Post on). That date lives
+on the draft only; this script never reads it back or changes it, and never re-sends a week.
 
 plan.json is a list of posts:
   [{"post_on": "2026-11-23", "platforms": ["facebook","instagram","x","tiktok"],
