@@ -12,7 +12,7 @@
  *   DRAFTS_TOKEN    secret: lets Claude or a script leave drafts (optional)
  *   SITE_NAME       text: shown on the page (optional)
  *
- * Version 1.5.0-cd (Catholic Doorway; Articles tab for This Week in the Church; Analytics tab for the website plus Facebook, Instagram and TikTok numbers: Facebook, Instagram, X, TikTok only; optional post_on date on drafts). License: GPL-2.0-or-later.
+ * Version 1.6.0-cd (Catholic Doorway; Articles tab for This Week in the Church; Analytics tab for the website plus Facebook, Instagram and TikTok numbers: Facebook, Instagram, X, TikTok only; optional post_on date on drafts, editable per post from To do). License: GPL-2.0-or-later.
  */
 
 const VERSION = '1.0.0';
@@ -145,6 +145,10 @@ async function route(request, env, ctx) {
 		}
 		if (action === '/check' && method === 'POST') {
 			return json(await checkPending(env, id));
+		}
+		if (action === '/date' && method === 'POST') {
+			const b = await readJson(request);
+			return json(await setPostDate(env, id, b.post_on));
 		}
 		if (action === '/done' && method === 'POST') {
 			const b = await readJson(request);
@@ -1174,6 +1178,19 @@ async function savePost(env, id, b, who) {
 	});
 	await env.SOCIAL.put('post:' + post.id, JSON.stringify(post));
 	await putIndexEntry(env, post);
+	return post;
+}
+
+// Move one post to another day (or clear its date) without touching anything else.
+// Works for any post that has not been fully posted yet, including approved ones waiting on phone steps.
+async function setPostDate(env, id, value) {
+	const post = await getPost(env, id, true);
+	if (post.status === 'sent') throw fail('That post already went out, so its date can no longer be changed.');
+	const d = String(value || '');
+	if (d && !/^\d{4}-\d{2}-\d{2}$/.test(d)) throw fail('Pick a date.');
+	post.post_on = d;
+	post.updated = Date.now();
+	await env.SOCIAL.put('post:' + post.id, JSON.stringify(post));
 	return post;
 }
 
