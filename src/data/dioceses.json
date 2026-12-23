@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-16",
+ "updated": "2026-12-23",
  "source": "Wikidata (CC0)",
  "dioceses": [
   {
@@ -29,7 +29,7 @@
    "qid": "Q867187",
    "name": "Diocese of Birmingham in Alabama",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Alabama"
@@ -75,7 +75,7 @@
    "qid": "Q868788",
    "name": "Diocese of Fairbanks",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Alaska"
@@ -98,7 +98,7 @@
    "qid": "Q875649",
    "name": "Roman Catholic Diocese of Samoa-Pago Pago",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "American Samoa"
@@ -144,7 +144,7 @@
    "qid": "Q869028",
    "name": "Diocese of Gallup",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -169,7 +169,7 @@
    "qid": "Q874158",
    "name": "Diocese of Phoenix",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -193,7 +193,7 @@
    "qid": "Q877560",
    "name": "Diocese of Tucson",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -217,7 +217,7 @@
    "qid": "Q871345",
    "name": "Diocese of Little Rock",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Arkansas"
@@ -311,7 +311,7 @@
    "qid": "Q868956",
    "name": "Diocese of Fresno",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -335,7 +335,7 @@
    "qid": "Q872544",
    "name": "Diocese of Monterey in California",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -359,7 +359,7 @@
    "qid": "Q1860877",
    "name": "Diocese of Oakland",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -382,7 +382,7 @@
    "qid": "Q1859094",
    "name": "Diocese of Orange in California",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -406,7 +406,7 @@
    "qid": "Q781839",
    "name": "Diocese of Sacramento",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -429,7 +429,7 @@
    "qid": "Q875670",
    "name": "Diocese of San Bernardino",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -452,7 +452,7 @@
    "qid": "Q875732",
    "name": "Diocese of San Diego",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -475,7 +475,7 @@
    "qid": "Q875815",
    "name": "Diocese of San José in California",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -498,7 +498,7 @@
    "qid": "Q876114",
    "name": "Diocese of Santa Rosa in California",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -521,7 +521,7 @@
    "qid": "Q876809",
    "name": "Diocese of Stockton",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "California"
@@ -614,7 +614,7 @@
    "qid": "Q868105",
    "name": "Diocese of Colorado Springs",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Colorado"
@@ -637,7 +637,7 @@
    "qid": "Q874610",
    "name": "Diocese of Pueblo",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Colorado"
@@ -683,7 +683,7 @@
    "qid": "Q280827",
    "name": "Diocese of Bridgeport",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Connecticut"
@@ -706,7 +706,7 @@
    "qid": "Q873188",
    "name": "Diocese of Norwich",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Connecticut"
@@ -752,7 +752,7 @@
    "qid": "Q878085",
    "name": "Diocese of Wilmington",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Delaware"
@@ -798,7 +798,7 @@
    "qid": "Q426778",
    "name": "Diocese of Orlando",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -821,7 +821,7 @@
    "qid": "Q873818",
    "name": "Diocese of Palm Beach",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -844,7 +844,7 @@
    "qid": "Q874098",
    "name": "Diocese of Pensacola–Tallahassee",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -867,7 +867,7 @@
    "qid": "Q875471",
    "name": "Diocese of Saint Petersburg in Florida",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -890,7 +890,7 @@
    "qid": "Q875393",
    "name": "Diocese of St. Augustine",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -913,7 +913,7 @@
    "qid": "Q877791",
    "name": "Diocese of Venice in Florida",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Florida"
@@ -959,7 +959,7 @@
    "qid": "Q876294",
    "name": "Diocese of Savannah",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Georgia"
@@ -1005,7 +1005,7 @@
    "qid": "Q11681149",
    "name": "Diocese of Honolulu",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Hawaii"
@@ -1026,7 +1026,7 @@
    "qid": "Q867239",
    "name": "Diocese of Boise",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Idaho"
@@ -1072,7 +1072,7 @@
    "qid": "Q867099",
    "name": "Diocese of Belleville",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Illinois"
@@ -1095,7 +1095,7 @@
    "qid": "Q138892",
    "name": "Diocese of Joliet in Illinois",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Illinois"
@@ -1118,7 +1118,7 @@
    "qid": "Q677950",
    "name": "Diocese of Peoria",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Illinois"
@@ -1141,7 +1141,7 @@
    "qid": "Q201616",
    "name": "Diocese of Rockford",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Illinois"
@@ -1164,7 +1164,7 @@
    "qid": "Q876724",
    "name": "Diocese of Springfield in Illinois",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Illinois"
@@ -1256,7 +1256,7 @@
    "qid": "Q868767",
    "name": "Diocese of Evansville",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Indiana"
@@ -1279,7 +1279,7 @@
    "qid": "Q868925",
    "name": "Diocese of Fort Wayne–South Bend",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Indiana"
@@ -1302,7 +1302,7 @@
    "qid": "Q869059",
    "name": "Diocese of Gary",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Indiana"
@@ -1324,7 +1324,7 @@
    "qid": "Q870951",
    "name": "Diocese of Lafayette in Indiana",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Indiana"
@@ -1370,7 +1370,7 @@
    "qid": "Q868331",
    "name": "Diocese of Davenport",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Iowa"
@@ -1393,7 +1393,7 @@
    "qid": "Q868364",
    "name": "Diocese of Des Moines",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Iowa"
@@ -1416,7 +1416,7 @@
    "qid": "Q585685",
    "name": "Diocese of Sioux City",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Iowa"
@@ -1462,7 +1462,7 @@
    "qid": "Q868446",
    "name": "Diocese of Dodge City",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kansas"
@@ -1485,7 +1485,7 @@
    "qid": "Q875566",
    "name": "Diocese of Salina",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kansas"
@@ -1508,7 +1508,7 @@
    "qid": "Q878066",
    "name": "Diocese of Wichita",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kansas"
@@ -1554,7 +1554,7 @@
    "qid": "Q868192",
    "name": "Diocese of Covington",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kentucky"
@@ -1577,7 +1577,7 @@
    "qid": "Q767272",
    "name": "Diocese of Lexington",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kentucky"
@@ -1600,7 +1600,7 @@
    "qid": "Q647118",
    "name": "Diocese of Owensboro",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Kentucky"
@@ -1646,7 +1646,7 @@
    "qid": "Q866795",
    "name": "Diocese of Alexandria in Louisiana",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1669,7 +1669,7 @@
    "qid": "Q867038",
    "name": "Diocese of Baton Rouge",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1692,7 +1692,7 @@
    "qid": "Q869492",
    "name": "Diocese of Houma–Thibodaux",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1715,7 +1715,7 @@
    "qid": "Q870940",
    "name": "Diocese of Lafayette in Louisiana",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1738,7 +1738,7 @@
    "qid": "Q870984",
    "name": "Diocese of Lake Charles",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1761,7 +1761,7 @@
    "qid": "Q876471",
    "name": "Diocese of Shreveport",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Louisiana"
@@ -1782,7 +1782,7 @@
    "qid": "Q874459",
    "name": "Diocese of Portland",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Maine"
@@ -1874,7 +1874,7 @@
    "qid": "Q868817",
    "name": "Diocese of Fall River",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Massachusetts"
@@ -1897,7 +1897,7 @@
    "qid": "Q876718",
    "name": "Diocese of Springfield in Massachusetts",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Massachusetts"
@@ -1920,7 +1920,7 @@
    "qid": "Q878113",
    "name": "Diocese of Worcester",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Massachusetts"
@@ -1932,8 +1932,8 @@
    "gc": "worc0",
    "bishop": "Robert Joseph McManus",
    "bishop_since": "2004-03-09",
-   "lon": -71.8047,
-   "lat": 42.2618,
+   "lon": -71.8043,
+   "lat": 42.2617,
    "members": 279749,
    "founded": 1950,
    "short": "Diocese of Worcester",
@@ -2014,7 +2014,7 @@
    "qid": "Q338407",
    "name": "Diocese of Gaylord",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2037,7 +2037,7 @@
    "qid": "Q869219",
    "name": "Diocese of Grand Rapids",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2060,7 +2060,7 @@
    "qid": "Q870222",
    "name": "Diocese of Kalamazoo",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2083,7 +2083,7 @@
    "qid": "Q606208",
    "name": "Diocese of Lansing",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2106,7 +2106,7 @@
    "qid": "Q872042",
    "name": "Diocese of Marquette",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2129,7 +2129,7 @@
    "qid": "Q661676",
    "name": "Diocese of Saginaw",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Michigan"
@@ -2175,7 +2175,7 @@
    "qid": "Q868213",
    "name": "Diocese of Crookston",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Minnesota"
@@ -2198,7 +2198,7 @@
    "qid": "Q868526",
    "name": "Diocese of Duluth",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Minnesota"
@@ -2221,7 +2221,7 @@
    "qid": "Q734749",
    "name": "Diocese of New Ulm",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Minnesota"
@@ -2244,7 +2244,7 @@
    "qid": "Q875410",
    "name": "Diocese of Saint Cloud",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Minnesota"
@@ -2267,7 +2267,7 @@
    "qid": "Q878090",
    "name": "Diocese of Winona–Rochester",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Minnesota"
@@ -2289,7 +2289,7 @@
    "qid": "Q867173",
    "name": "Diocese of Biloxi",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Mississippi"
@@ -2312,7 +2312,7 @@
    "qid": "Q533135",
    "name": "Diocese of Jackson",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Mississippi"
@@ -2358,7 +2358,7 @@
    "qid": "Q575987",
    "name": "Diocese of Jefferson City",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2382,7 +2382,7 @@
    "qid": "Q870329",
    "name": "Diocese of Kansas City–Saint Joseph",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2406,7 +2406,7 @@
    "qid": "Q119608",
    "name": "Diocese of Springfield–Cape Girardeau",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2430,7 +2430,7 @@
    "qid": "Q45511",
    "name": "Diocese of Great Falls–Billings",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Montana"
@@ -2453,7 +2453,7 @@
    "qid": "Q774257",
    "name": "Diocese of Helena",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Montana"
@@ -2499,7 +2499,7 @@
    "qid": "Q488992",
    "name": "Diocese of Grand Island",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Nebraska"
@@ -2522,7 +2522,7 @@
    "qid": "Q514274",
    "name": "Diocese of Lincoln",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Nebraska"
@@ -2568,7 +2568,7 @@
    "qid": "Q971745",
    "name": "Diocese of Reno",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Nevada"
@@ -2591,7 +2591,7 @@
    "qid": "Q871882",
    "name": "Diocese of Manchester",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New Hampshire"
@@ -2660,7 +2660,7 @@
    "qid": "Q867588",
    "name": "Diocese of Camden",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New Jersey"
@@ -2683,7 +2683,7 @@
    "qid": "Q646346",
    "name": "Diocese of Metuchen",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New Jersey"
@@ -2706,7 +2706,7 @@
    "qid": "Q164614",
    "name": "Diocese of Paterson",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New Jersey"
@@ -2729,7 +2729,7 @@
    "qid": "Q877475",
    "name": "Diocese of Trenton",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New Jersey"
@@ -2799,7 +2799,7 @@
    "qid": "Q871071",
    "name": "Diocese of Las Cruces",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2823,8 +2823,8 @@
    "qid": "Q1365153",
    "name": "Archdiocese of New York",
    "types": [
-    "Diocese of the Catholic Church",
-    "Roman Catholic metropolitan archdiocese"
+    "Roman Catholic metropolitan archdiocese",
+    "diocese of the Catholic Church"
    ],
    "states": [
     "New York"
@@ -2847,7 +2847,7 @@
    "qid": "Q866789",
    "name": "Diocese of Albany",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2871,7 +2871,7 @@
    "qid": "Q867353",
    "name": "Diocese of Brooklyn",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2895,7 +2895,7 @@
    "qid": "Q867424",
    "name": "Diocese of Buffalo",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2919,7 +2919,7 @@
    "qid": "Q873415",
    "name": "Diocese of Ogdensburg",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2943,7 +2943,7 @@
    "qid": "Q875042",
    "name": "Diocese of Rochester",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2967,7 +2967,7 @@
    "qid": "Q257922",
    "name": "Diocese of Rockville Centre",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -2991,7 +2991,7 @@
    "qid": "Q876907",
    "name": "Diocese of Syracuse",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -3038,7 +3038,7 @@
    "qid": "Q867825",
    "name": "Diocese of Charlotte",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "North Carolina"
@@ -3061,7 +3061,7 @@
    "qid": "Q874866",
    "name": "Diocese of Raleigh",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "North Carolina"
@@ -3084,7 +3084,7 @@
    "qid": "Q867190",
    "name": "Diocese of Bismarck",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "North Dakota"
@@ -3107,7 +3107,7 @@
    "qid": "Q186897",
    "name": "Diocese of Fargo",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "North Dakota"
@@ -3130,7 +3130,7 @@
    "qid": "Q867787",
    "name": "Roman Catholic Diocese of Chalan Kanoa",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Northern Mariana Islands"
@@ -3199,7 +3199,7 @@
    "qid": "Q389865",
    "name": "Diocese of Cleveland",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Ohio"
@@ -3222,7 +3222,7 @@
    "qid": "Q868108",
    "name": "Diocese of Columbus",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Ohio"
@@ -3245,7 +3245,7 @@
    "qid": "Q876762",
    "name": "Diocese of Steubenville",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Ohio"
@@ -3266,7 +3266,7 @@
    "qid": "Q877390",
    "name": "Diocese of Toledo in America",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Ohio"
@@ -3289,7 +3289,7 @@
    "qid": "Q878322",
    "name": "Diocese of Youngstown",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Ohio"
@@ -3381,7 +3381,7 @@
    "qid": "Q877594",
    "name": "Roman Catholic Diocese of Tulsa",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Oklahoma"
@@ -3427,7 +3427,7 @@
    "qid": "Q661625",
    "name": "Diocese of Baker",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Oregon"
@@ -3496,7 +3496,7 @@
    "qid": "Q866803",
    "name": "Diocese of Allentown",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3519,7 +3519,7 @@
    "qid": "Q526146",
    "name": "Diocese of Altoona–Johnstown",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3542,7 +3542,7 @@
    "qid": "Q868703",
    "name": "Diocese of Erie",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3565,7 +3565,7 @@
    "qid": "Q677036",
    "name": "Diocese of Greensburg",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3588,7 +3588,7 @@
    "qid": "Q774171",
    "name": "Diocese of Harrisburg",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3611,7 +3611,7 @@
    "qid": "Q599335",
    "name": "Diocese of Pittsburgh",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3634,7 +3634,7 @@
    "qid": "Q876314",
    "name": "Roman Catholic Diocese of Scranton",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Pennsylvania"
@@ -3703,7 +3703,7 @@
    "qid": "Q866897",
    "name": "Roman Catholic Diocese of Arecibo",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Puerto Rico"
@@ -3726,7 +3726,7 @@
    "qid": "Q867525",
    "name": "Roman Catholic Diocese of Caguas",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Puerto Rico"
@@ -3749,7 +3749,7 @@
    "qid": "Q868791",
    "name": "Roman Catholic Diocese of Fajardo-Humacao",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Puerto Rico"
@@ -3772,7 +3772,7 @@
    "qid": "Q872131",
    "name": "Roman Catholic Diocese of Mayagüez",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Puerto Rico"
@@ -3795,7 +3795,7 @@
    "qid": "Q874329",
    "name": "Roman Catholic Diocese of Ponce",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Puerto Rico"
@@ -3818,7 +3818,7 @@
    "qid": "Q874598",
    "name": "Diocese of Providence",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Rhode Island"
@@ -3841,7 +3841,7 @@
    "qid": "Q867824",
    "name": "Diocese of Charleston",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "South Carolina"
@@ -3864,7 +3864,7 @@
    "qid": "Q874876",
    "name": "Diocese of Rapid City",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "South Dakota"
@@ -3887,7 +3887,7 @@
    "qid": "Q876580",
    "name": "Diocese of Sioux Falls",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "South Dakota"
@@ -3910,7 +3910,7 @@
    "qid": "Q137731",
    "name": "Diocese of Knoxville",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Tennessee"
@@ -3933,7 +3933,7 @@
    "qid": "Q872288",
    "name": "Diocese of Memphis",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Tennessee"
@@ -3956,7 +3956,7 @@
    "qid": "Q872926",
    "name": "Diocese of Nashville",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Tennessee"
@@ -3979,8 +3979,8 @@
    "qid": "Q538791",
    "name": "Archdiocese of Galveston–Houston",
    "types": [
-    "Diocese of the Catholic Church",
     "Roman Catholic metropolitan archdiocese",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4027,7 +4027,7 @@
    "qid": "Q866821",
    "name": "Diocese of Amarillo",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4051,7 +4051,7 @@
    "qid": "Q866944",
    "name": "Diocese of Austin",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4075,7 +4075,7 @@
    "qid": "Q652160",
    "name": "Diocese of Beaumont",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4099,7 +4099,7 @@
    "qid": "Q867378",
    "name": "Diocese of Brownsville",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4123,7 +4123,7 @@
    "qid": "Q592670",
    "name": "Diocese of Corpus Christi",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4147,7 +4147,7 @@
    "qid": "Q868264",
    "name": "Diocese of Dallas",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4171,7 +4171,7 @@
    "qid": "Q786105",
    "name": "Diocese of El Paso",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4195,7 +4195,7 @@
    "qid": "Q143954",
    "name": "Diocese of Fort Worth",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4219,7 +4219,7 @@
    "qid": "Q871078",
    "name": "Diocese of Laredo",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4243,7 +4243,7 @@
    "qid": "Q871437",
    "name": "Diocese of Lubbock",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4267,7 +4267,7 @@
    "qid": "Q875657",
    "name": "Diocese of San Angelo",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4291,7 +4291,7 @@
    "qid": "Q577608",
    "name": "Diocese of Tyler",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4315,7 +4315,7 @@
    "qid": "Q877863",
    "name": "Diocese of Victoria in Texas",
    "types": [
-    "Diocese of the Catholic Church",
+    "diocese of the Catholic Church",
     "suffragan diocese"
    ],
    "states": [
@@ -4337,7 +4337,7 @@
    "qid": "Q875495",
    "name": "Diocese of Saint Thomas in the Virgin Islands",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "U.S. Virgin Islands"
@@ -4360,7 +4360,7 @@
    "qid": "Q875617",
    "name": "Diocese of Salt Lake City",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Utah"
@@ -4383,7 +4383,7 @@
    "qid": "Q867466",
    "name": "Diocese of Burlington",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Vermont"
@@ -4406,7 +4406,7 @@
    "qid": "Q874969",
    "name": "Diocese of Richmond",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Virginia"
@@ -4429,7 +4429,7 @@
    "qid": "Q866914",
    "name": "Roman Catholic Diocese of Arlington",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Virginia"
@@ -4475,7 +4475,7 @@
    "qid": "Q876708",
    "name": "Diocese of Spokane",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Washington"
@@ -4498,7 +4498,7 @@
    "qid": "Q738271",
    "name": "Diocese of Yakima",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Washington"
@@ -4521,7 +4521,7 @@
    "qid": "Q572044",
    "name": "Diocese of Wheeling–Charleston",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "West Virginia"
@@ -4567,7 +4567,7 @@
    "qid": "Q869234",
    "name": "Diocese of Green Bay",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Wisconsin"
@@ -4590,7 +4590,7 @@
    "qid": "Q870861",
    "name": "Diocese of La Crosse",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Wisconsin"
@@ -4613,7 +4613,7 @@
    "qid": "Q871665",
    "name": "Diocese of Madison",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Wisconsin"
@@ -4636,7 +4636,7 @@
    "qid": "Q876863",
    "name": "Diocese of Superior",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Wisconsin"
@@ -4659,7 +4659,7 @@
    "qid": "Q867861",
    "name": "Diocese of Cheyenne",
    "types": [
-    "Diocese of the Catholic Church"
+    "diocese of the Catholic Church"
    ],
    "states": [
     "Wyoming"
@@ -4717,38 +4717,6 @@
   }
  ],
  "holy_by_state": {
-  "Louisiana": [
-   {
-    "qid": "Q75940",
-    "name": "Francis Xavier Seelos",
-    "rank": 3,
-    "born": 1819,
-    "died": 1867
-   },
-   {
-    "qid": "Q5716083",
-    "name": "Henriette DeLille",
-    "rank": 2,
-    "born": 1813,
-    "died": 1862
-   }
-  ],
-  "Hawaii": [
-   {
-    "qid": "Q232785",
-    "name": "Father Damien",
-    "rank": 4,
-    "born": 1840,
-    "died": 1889
-   },
-   {
-    "qid": "Q76680",
-    "name": "Marianne Cope",
-    "rank": 4,
-    "born": 1838,
-    "died": 1918
-   }
-  ],
   "New York": [
    {
     "qid": "Q588832",
@@ -4886,6 +4854,109 @@
     "died": 2000
    }
   ],
+  "Maryland": [
+   {
+    "qid": "Q312348",
+    "name": "Thurgood Marshall",
+    "rank": 4,
+    "born": 1908,
+    "died": 1993
+   },
+   {
+    "qid": "Q6779421",
+    "name": "Mary Elizabeth Lange",
+    "rank": 2,
+    "born": 1784,
+    "died": 1882
+   }
+  ],
+  "Michigan": [
+   {
+    "qid": "Q669600",
+    "name": "Charles Garnier",
+    "rank": 4,
+    "born": 1606,
+    "died": 1649
+   },
+   {
+    "qid": "Q3048557",
+    "name": "Solanus Casey",
+    "rank": 3,
+    "born": 1870,
+    "died": 1957
+   },
+   {
+    "qid": "Q575492",
+    "name": "Frederic Baraga",
+    "rank": 2,
+    "born": 1797,
+    "died": 1868
+   },
+   {
+    "qid": "Q9283759",
+    "name": "John Hardon",
+    "rank": 1,
+    "born": 1914,
+    "died": 2000
+   }
+  ],
+  "Louisiana": [
+   {
+    "qid": "Q75940",
+    "name": "Francis Xavier Seelos",
+    "rank": 3,
+    "born": 1819,
+    "died": 1867
+   },
+   {
+    "qid": "Q5716083",
+    "name": "Henriette DeLille",
+    "rank": 2,
+    "born": 1813,
+    "died": 1862
+   }
+  ],
+  "Hawaii": [
+   {
+    "qid": "Q232785",
+    "name": "Father Damien",
+    "rank": 4,
+    "born": 1840,
+    "died": 1889
+   },
+   {
+    "qid": "Q76680",
+    "name": "Marianne Cope",
+    "rank": 4,
+    "born": 1838,
+    "died": 1918
+   }
+  ],
+  "Montana": [
+   {
+    "qid": "Q436655",
+    "name": "Black Elk",
+    "rank": 1,
+    "born": 1863,
+    "died": 1950
+   }
+  ],
+  "Ohio": [
+   {
+    "qid": "Q2943912",
+    "name": "Celestina Bottego",
+    "rank": 2,
+    "born": 1895,
+    "died": 1980
+   },
+   {
+    "qid": "Q465318",
+    "name": "Dorothy Stang",
+    "rank": 1,
+    "born": 1931,
+    "died": 2005
+   }
+  ],
   "Illinois": [
    {
     "qid": "Q238983",
@@ -4916,13 +4987,34 @@
     "died": 1918
    }
   ],
-  "Kansas": [
+  "Missouri": [
    {
-    "qid": "Q989327",
-    "name": "Emil Kapaun",
+    "qid": "Q268064",
+    "name": "Rose Philippine Duchesne",
+    "rank": 4,
+    "born": 1769,
+    "died": 1852
+   },
+   {
+    "qid": "Q2841266",
+    "name": "Augustine Tolton",
     "rank": 2,
-    "born": 1916,
-    "died": 1951
+    "born": 1854,
+    "died": 1897
+   },
+   {
+    "qid": "Q51664373",
+    "name": "Julia Greeley",
+    "rank": 2,
+    "born": 1833,
+    "died": 1918
+   },
+   {
+    "qid": "Q139577779",
+    "name": "Theresia of the Holy Trinity",
+    "rank": 2,
+    "born": 1897,
+    "died": 1926
    }
   ],
   "Indiana": [
@@ -4973,105 +5065,31 @@
     "died": 1992
    }
   ],
-  "Ohio": [
+  "Oklahoma": [
    {
-    "qid": "Q2943912",
-    "name": "Celestina Bottego",
-    "rank": 2,
-    "born": 1895,
-    "died": 1980
-   },
-   {
-    "qid": "Q465318",
-    "name": "Dorothy Stang",
-    "rank": 1,
-    "born": 1931,
-    "died": 2005
-   }
-  ],
-  "Missouri": [
-   {
-    "qid": "Q268064",
-    "name": "Rose Philippine Duchesne",
-    "rank": 4,
-    "born": 1769,
-    "died": 1852
-   },
-   {
-    "qid": "Q2841266",
-    "name": "Augustine Tolton",
-    "rank": 2,
-    "born": 1854,
-    "died": 1897
-   },
-   {
-    "qid": "Q51664373",
-    "name": "Julia Greeley",
-    "rank": 2,
-    "born": 1833,
-    "died": 1918
-   },
-   {
-    "qid": "Q139577779",
-    "name": "Theresia of the Holy Trinity",
-    "rank": 2,
-    "born": 1897,
-    "died": 1926
-   }
-  ],
-  "Maryland": [
-   {
-    "qid": "Q312348",
-    "name": "Thurgood Marshall",
-    "rank": 4,
-    "born": 1908,
-    "died": 1993
-   },
-   {
-    "qid": "Q6779421",
-    "name": "Mary Elizabeth Lange",
-    "rank": 2,
-    "born": 1784,
-    "died": 1882
-   }
-  ],
-  "Montana": [
-   {
-    "qid": "Q436655",
-    "name": "Black Elk",
-    "rank": 1,
-    "born": 1863,
-    "died": 1950
-   }
-  ],
-  "Michigan": [
-   {
-    "qid": "Q669600",
-    "name": "Charles Garnier",
-    "rank": 4,
-    "born": 1606,
-    "died": 1649
-   },
-   {
-    "qid": "Q3048557",
-    "name": "Solanus Casey",
+    "qid": "Q2377024",
+    "name": "Stanley Rother",
     "rank": 3,
-    "born": 1870,
-    "died": 1957
-   },
+    "born": 1935,
+    "died": 1981
+   }
+  ],
+  "Kansas": [
    {
-    "qid": "Q575492",
-    "name": "Frederic Baraga",
+    "qid": "Q989327",
+    "name": "Emil Kapaun",
     "rank": 2,
-    "born": 1797,
-    "died": 1868
-   },
+    "born": 1916,
+    "died": 1951
+   }
+  ],
+  "Connecticut": [
    {
-    "qid": "Q9283759",
-    "name": "John Hardon",
-    "rank": 1,
-    "born": 1914,
-    "died": 2000
+    "qid": "Q2664799",
+    "name": "Michael J. McGivney",
+    "rank": 3,
+    "born": 1852,
+    "died": 1890
    }
   ],
   "New Jersey": [
@@ -5120,24 +5138,6 @@
     "died": 1896
    }
   ],
-  "Oklahoma": [
-   {
-    "qid": "Q2377024",
-    "name": "Stanley Rother",
-    "rank": 3,
-    "born": 1935,
-    "died": 1981
-   }
-  ],
-  "Connecticut": [
-   {
-    "qid": "Q2664799",
-    "name": "Michael J. McGivney",
-    "rank": 3,
-    "born": 1852,
-    "died": 1890
-   }
-  ],
   "Massachusetts": [
    {
     "qid": "Q6917390",
@@ -5154,15 +5154,6 @@
     "died": 1983
    }
   ],
-  "District of Columbia": [
-   {
-    "qid": "Q4734720",
-    "name": "Aloysius Schwartz",
-    "rank": 2,
-    "born": 1930,
-    "died": 1992
-   }
-  ],
   "New Mexico": [
    {
     "qid": "Q12967680",
@@ -5177,6 +5168,15 @@
     "rank": 2,
     "born": 1931,
     "died": 1991
+   }
+  ],
+  "District of Columbia": [
+   {
+    "qid": "Q4734720",
+    "name": "Aloysius Schwartz",
+    "rank": 2,
+    "born": 1930,
+    "died": 1992
    }
   ],
   "Iowa": [
