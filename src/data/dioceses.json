@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-30",
  "source": "Wikidata (CC0)",
  "dioceses": [
   {
@@ -4817,43 +4817,6 @@
     "died": 1888
    }
   ],
-  "Pennsylvania": [
-   {
-    "qid": "Q558256",
-    "name": "John Neumann",
-    "rank": 4,
-    "born": 1811,
-    "died": 1860
-   },
-   {
-    "qid": "Q254227",
-    "name": "Katharine Drexel",
-    "rank": 4,
-    "born": 1858,
-    "died": 1955
-   },
-   {
-    "qid": "Q5171155",
-    "name": "Cornelia Connelly",
-    "rank": 2,
-    "born": 1809,
-    "died": 1879
-   },
-   {
-    "qid": "Q704917",
-    "name": "Demetrius Augustine Gallitzin",
-    "rank": 1,
-    "born": 1770,
-    "died": 1840
-   },
-   {
-    "qid": "Q9283759",
-    "name": "John Hardon",
-    "rank": 1,
-    "born": 1914,
-    "died": 2000
-   }
-  ],
   "Maryland": [
    {
     "qid": "Q312348",
@@ -4868,36 +4831,6 @@
     "rank": 2,
     "born": 1784,
     "died": 1882
-   }
-  ],
-  "Michigan": [
-   {
-    "qid": "Q669600",
-    "name": "Charles Garnier",
-    "rank": 4,
-    "born": 1606,
-    "died": 1649
-   },
-   {
-    "qid": "Q3048557",
-    "name": "Solanus Casey",
-    "rank": 3,
-    "born": 1870,
-    "died": 1957
-   },
-   {
-    "qid": "Q575492",
-    "name": "Frederic Baraga",
-    "rank": 2,
-    "born": 1797,
-    "died": 1868
-   },
-   {
-    "qid": "Q9283759",
-    "name": "John Hardon",
-    "rank": 1,
-    "born": 1914,
-    "died": 2000
    }
   ],
   "Louisiana": [
@@ -4939,6 +4872,73 @@
     "rank": 1,
     "born": 1863,
     "died": 1950
+   }
+  ],
+  "Michigan": [
+   {
+    "qid": "Q669600",
+    "name": "Charles Garnier",
+    "rank": 4,
+    "born": 1606,
+    "died": 1649
+   },
+   {
+    "qid": "Q3048557",
+    "name": "Solanus Casey",
+    "rank": 3,
+    "born": 1870,
+    "died": 1957
+   },
+   {
+    "qid": "Q575492",
+    "name": "Frederic Baraga",
+    "rank": 2,
+    "born": 1797,
+    "died": 1868
+   },
+   {
+    "qid": "Q9283759",
+    "name": "John Hardon",
+    "rank": 1,
+    "born": 1914,
+    "died": 2000
+   }
+  ],
+  "Pennsylvania": [
+   {
+    "qid": "Q558256",
+    "name": "John Neumann",
+    "rank": 4,
+    "born": 1811,
+    "died": 1860
+   },
+   {
+    "qid": "Q254227",
+    "name": "Katharine Drexel",
+    "rank": 4,
+    "born": 1858,
+    "died": 1955
+   },
+   {
+    "qid": "Q5171155",
+    "name": "Cornelia Connelly",
+    "rank": 2,
+    "born": 1809,
+    "died": 1879
+   },
+   {
+    "qid": "Q704917",
+    "name": "Demetrius Augustine Gallitzin",
+    "rank": 1,
+    "born": 1770,
+    "died": 1840
+   },
+   {
+    "qid": "Q9283759",
+    "name": "John Hardon",
+    "rank": 1,
+    "born": 1914,
+    "died": 2000
    }
   ],
   "Ohio": [
@@ -5065,15 +5065,6 @@
     "died": 1992
    }
   ],
-  "Oklahoma": [
-   {
-    "qid": "Q2377024",
-    "name": "Stanley Rother",
-    "rank": 3,
-    "born": 1935,
-    "died": 1981
-   }
-  ],
   "Kansas": [
    {
     "qid": "Q989327",
@@ -5081,15 +5072,6 @@
     "rank": 2,
     "born": 1916,
     "died": 1951
-   }
-  ],
-  "Connecticut": [
-   {
-    "qid": "Q2664799",
-    "name": "Michael J. McGivney",
-    "rank": 3,
-    "born": 1852,
-    "died": 1890
    }
   ],
   "New Jersey": [
@@ -5106,6 +5088,24 @@
     "rank": 1,
     "born": 1857,
     "died": 1926
+   }
+  ],
+  "Connecticut": [
+   {
+    "qid": "Q2664799",
+    "name": "Michael J. McGivney",
+    "rank": 3,
+    "born": 1852,
+    "died": 1890
+   }
+  ],
+  "Oklahoma": [
+   {
+    "qid": "Q2377024",
+    "name": "Stanley Rother",
+    "rank": 3,
+    "born": 1935,
+    "died": 1981
    }
   ],
   "Wisconsin": [
@@ -5138,20 +5138,22 @@
     "died": 1896
    }
   ],
-  "Massachusetts": [
+  "Iowa": [
    {
-    "qid": "Q6917390",
-    "name": "Mother Mary Alphonsa",
+    "qid": "Q5408329",
+    "name": "Eugenio Sanz-Orozco Mortera",
+    "rank": 3,
+    "born": 1880,
+    "died": 1936
+   }
+  ],
+  "District of Columbia": [
+   {
+    "qid": "Q4734720",
+    "name": "Aloysius Schwartz",
     "rank": 2,
-    "born": 1851,
-    "died": 1926
-   },
-   {
-    "qid": "Q6285708",
-    "name": "Joseph Muzquiz",
-    "rank": 1,
-    "born": 1912,
-    "died": 1983
+    "born": 1930,
+    "died": 1992
    }
   ],
   "New Mexico": [
@@ -5170,22 +5172,20 @@
     "died": 1991
    }
   ],
-  "District of Columbia": [
+  "Massachusetts": [
    {
-    "qid": "Q4734720",
-    "name": "Aloysius Schwartz",
+    "qid": "Q6917390",
+    "name": "Mother Mary Alphonsa",
     "rank": 2,
-    "born": 1930,
-    "died": 1992
-   }
-  ],
-  "Iowa": [
+    "born": 1851,
+    "died": 1926
+   },
    {
-    "qid": "Q5408329",
-    "name": "Eugenio Sanz-Orozco Mortera",
-    "rank": 3,
-    "born": 1880,
-    "died": 1936
+    "qid": "Q6285708",
+    "name": "Joseph Muzquiz",
+    "rank": 1,
+    "born": 1912,
+    "died": 1983
    }
   ],
   "Colorado": [
